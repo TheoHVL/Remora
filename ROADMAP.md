@@ -47,7 +47,7 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 
 - Le serveur s'installe sur **n'importe quelle VM Linux** avec Docker.
 - Une vraie VM est nécessaire : coturn a besoin de ports **UDP**, que les hébergeurs « PaaS » (Render, etc.) ne fournissent pas.
-- Instance de démonstration : offre cloud gratuite (Oracle Cloud Always Free ou crédits du GitHub Student Developer Pack) et nom de domaine gratuit (DuckDNS ou équivalent).
+- Instance de démonstration : VM **Oracle Cloud Always Free** (gratuite sans limite de durée) et nom de domaine gratuit (offre du GitHub Student Developer Pack, DuckDNS ou équivalent).
 
 ---
 
@@ -115,10 +115,13 @@ Objectif : première version fonctionnelle de la prise en main, sur réseau loca
 - 🟥 Electron : structure main / preload / renderer, `contextIsolation`, CSP
 - 🟥 Capture d'écran + flux vidéo WebRTC
 - 🟥 Canal de données : souris (coordonnées normalisées) et clavier (`KeyboardEvent.code`)
-- 🟥 Sécurité de base : mot de passe aléatoire vérifié par l'hôte, **fenêtre de consentement**, **bandeau** de session, relâcher les touches en fin de session
+- 🟥 Sécurité de base : mot de passe aléatoire à usage unique vérifié par l'hôte, **fenêtre de consentement** (compte à rebours, refus par défaut), **bandeau** de session, relâcher les touches en fin de session
+- 🟧 **Mode affichage seul / contrôle**, choisi par l'hôte et modifiable pendant la session (les commandes sont filtrées sur le poste contrôlé)
+- 🟧 Notification système à chaque demande de connexion
 - 🟧 Gestion des erreurs et reconnexion automatique au serveur
 - 🟧 Écran d'accueil propre (UI)
 - 🟧 Interface disponible en français et en anglais (i18n)
+- 🟧 Passe de design : identité visuelle (logo, icône de l'appli, couleurs), barre d'outils du technicien, plein écran
 
 **Livrable :** une démo en local, deux fenêtres sur un même PC ou deux PC du même réseau.
 
@@ -147,6 +150,7 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 - 🟥 Base SQLite : tables `users`, `devices`, `sessions_log`
 - 🟥 API : connexion technicien (argon2id + JWT), création de comptes par un admin
 - 🟥 Seul un **technicien connecté** peut lancer une demande de connexion
+- 🟥 Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
 - 🟥 **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
 - 🟥 **Journal des sessions** : qui, quel poste, début, fin, durée
 - 🟧 Page admin simple : liste des techniciens et des sessions
@@ -174,6 +178,8 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - 🟧 Le bandeau de session reste **toujours visible**, et chaque accès est journalisé
 - 🟨 Lancement automatique au démarrage du système
 
+> ⚠️ Sous **Wayland** (Ubuntu récent), le système demande à chaque session quel écran partager : l'accès sans surveillance y est impossible sans quelqu'un devant l'écran. Décision à prendre : le limiter à Windows, macOS et Linux sous X11, et documenter la limite.
+
 ---
 
 ### Phase 6 : Finitions et livraison (17 → 18 déc.)
@@ -182,6 +188,8 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - 🟥 Documentation : `README` (installation, usage), `docs/architecture.md`, `docs/protocole.md`, `docs/securite.md`
 - 🟥 Captures d'écran / GIF de démo
 - 🟥 Démo + guide de déploiement et de maintenance (`docs/deploiement.md`)
+- 🟧 Finitions de l'interface : états vides, messages d'erreur, accessibilité (clavier, contrastes)
+- 🟧 `SECURITY.md` : comment signaler une faille en privé
 - 🟧 Tag de version `v1.0.0` + _release_ GitHub avec les installateurs
 
 > Note : les installateurs **non signés** affichent un avertissement (SmartScreen sous Windows, Gatekeeper sous macOS). La signature de code (payante) est hors périmètre de la v1 : la limite est documentée.
@@ -221,11 +229,13 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 | ------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
 | Planning serré (4 semaines, 6 phases)                                                       | Fonctions inachevées            | Priorités 🟥 d'abord, les 🟨 sautent en premier                    |
 | Wayland (Linux) bloque la capture et la simulation des entrées                              | Linux limité                    | Cibler X11, documenter la limite                                   |
+| Wayland impose le choix de l'écran à chaque session                                         | Pas d'accès sans surveillance   | Accès sans surveillance limité à Windows, macOS et X11             |
 | Permissions macOS (Accessibilité, Enregistrement de l'écran)                                | Appli « muette » sur Mac        | Écran d'aide qui guide l'utilisateur                               |
 | Écrans UAC / appli lancée en admin (Windows)                                                | Impossible de cliquer dessus    | Documenter. Un service Windows est hors périmètre.                 |
 | TypeScript 7 pas encore supporté par typescript-eslint                                      | Outils de qualité inutilisables | Rester sur TypeScript 6 et migrer quand l'écosystème suivra        |
-| Offre d'hébergement gratuit indisponible                                                    | Pas de démo par Internet        | Prévoir deux pistes (Student Pack, Oracle) dès la phase 0          |
+| Offre d'hébergement gratuit indisponible (DigitalOcean a quitté le Student Pack)            | Pas de démo par Internet        | Oracle Cloud Always Free, compte créé avant la phase 2             |
 | Appli exposée sur Internet = cible d'attaques                                               | Sécurité                        | Comptes obligatoires, limites de tentatives, consentement, journal |
+| Nom du technicien saisi librement (usurpation, faux support)                                | Confiance de la personne aidée  | Nom issu du compte vérifié (phase 3)                               |
 | Le serveur de signalisation pourrait remplacer les clés WebRTC (attaque de l'intermédiaire) | Confidentialité                 | 🟨 Afficher un code de vérification identique sur les deux postes  |
 
 ---
@@ -235,21 +245,31 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - [x] Nom de l'application : **Remora**
 - [x] Licence : **MIT**, repo public
 - [x] TypeScript 6 plutôt que 7 (compatibilité avec typescript-eslint)
-- [ ] Hébergement de l'instance de démonstration (GitHub Student Pack ou Oracle Cloud)
+- [x] Hébergement de l'instance de démonstration : Oracle Cloud Always Free
+- [x] Mode affichage seul / contrôle : décidé par l'hôte, jamais par le technicien
 - [ ] RGPD : le journal des sessions contient des données personnelles. Il faut informer les utilisateurs et définir une durée de conservation.
 - [x] Langues : code et commentaires en anglais, documentation en français, interface en français et en anglais
 
 ---
 
-## 8. Suivi
+## 8. Évolutions possibles après la v1
 
-| Phase                      | Statut                     |
-| -------------------------- | -------------------------- |
-| Prototype JS (exploration) | ✅ fait, sert de référence |
-| 0 · Fondations             | 🔄 en cours                |
-| 1 · Cœur                   | ⏳                         |
-| 2 · Internet               | ⏳                         |
-| 3 · Comptes                | ⏳                         |
-| 4 · Confort                | ⏳                         |
-| 5 · Sans surveillance      | ⏳                         |
-| 6 · Livraison              | ⏳                         |
+- **Module « Maintenance »** : analyse du disque du poste aidé (doublons détectés par empreinte SHA-256, fichiers temporaires, caches, gros fichiers), rapport envoyé au technicien, **validation de la liste par la personne aidée** avant toute suppression, passage par la corbeille et journalisation.
+- **Mode jeu / faible latence** : souris relative, son, manette virtuelle. Nécessiterait une capture et un encodage natifs (C/C++).
+- **API d'automatisation** (scripts, agents) : uniquement avec consentement explicite, droits limités et journal de chaque action.
+- **Signature de code** des installateurs (Windows, macOS).
+
+---
+
+## 9. Suivi
+
+| Phase                      | Statut                                                 |
+| -------------------------- | ------------------------------------------------------ |
+| Prototype JS (exploration) | ✅ fait, sert de référence                             |
+| 0 · Fondations             | ✅ terminée le 26 nov.                                 |
+| 1 · Cœur                   | 🔄 en cours : reste la souris, le clavier et le design |
+| 2 · Internet               | ⏳                                                     |
+| 3 · Comptes                | ⏳                                                     |
+| 4 · Confort                | ⏳                                                     |
+| 5 · Sans surveillance      | ⏳                                                     |
+| 6 · Livraison              | ⏳                                                     |
