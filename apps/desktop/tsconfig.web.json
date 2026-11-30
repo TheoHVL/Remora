@@ -8,6 +8,10 @@
     "outDir": "out/.types/web",
     "emitDeclarationOnly": true
   },
-  "include": ["src/renderer/src"],
-  "references": [{ "path": "../../packages/shared" }]
+  "include": ["src/renderer/src", "src/preload/api.ts"],
+  "references": [
+    {
+      "path": "../../packages/shared"
+    }
+  ]
 }

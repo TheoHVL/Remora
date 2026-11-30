@@ -10,12 +10,18 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
+    <!-- Always visible on the controlled device while a session is running -->
+    <div id="host-banner" class="banner" hidden>
+      <span>🔴 <span id="host-banner-text"></span></span>
+      <button id="host-end" class="button button--danger" data-i18n="session.end"></button>
+    </div>
+
     <header class="topbar">
       <h1 class="brand">🐟 Remora</h1>
       <span id="status" class="status status--offline" data-i18n="status.offline"></span>
     </header>
 
-    <main class="home">
+    <main id="home" class="home">
       <section class="card">
         <h2 data-i18n="host.title"></h2>
         <p class="hint" data-i18n="host.hint"></p>
@@ -34,11 +40,81 @@
         </div>
       </section>
 
-      <section class="card card--soon">
+      <section class="card">
         <h2 data-i18n="viewer.title"></h2>
-        <p class="hint" data-i18n="viewer.soon"></p>
+        <form id="connect-form" class="form">
+          <label for="target-id" data-i18n="viewer.idLabel"></label>
+          <input
+            id="target-id"
+            class="input input--mono"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="123 456 789"
+            maxlength="15"
+            required
+          />
+
+          <label for="target-password" data-i18n="viewer.passwordLabel"></label>
+          <input
+            id="target-password"
+            class="input"
+            type="password"
+            autocomplete="off"
+            maxlength="64"
+            required
+          />
+
+          <label for="viewer-name" data-i18n="viewer.nameLabel"></label>
+          <input id="viewer-name" class="input" autocomplete="off" maxlength="64" required />
+
+          <div class="form-actions">
+            <button
+              id="connect-button"
+              type="submit"
+              class="button"
+              data-i18n="viewer.connect"
+            ></button>
+            <button
+              id="cancel-button"
+              type="button"
+              class="button button--secondary"
+              data-i18n="viewer.cancel"
+              hidden
+            ></button>
+          </div>
+          <p id="connect-message" class="message" role="status"></p>
+        </form>
       </section>
     </main>
+
+    <!-- Viewer side once the host has accepted -->
+    <section id="viewer-session" class="viewer-session" hidden>
+      <div class="toolbar">
+        <span id="viewer-session-text"></span>
+        <button
+          id="viewer-end"
+          class="button button--danger"
+          data-i18n="viewer.disconnect"
+        ></button>
+      </div>
+      <div class="screen-placeholder" data-i18n="viewer.videoSoon"></div>
+    </section>
+
+    <!-- Host side: the user must explicitly accept every request -->
+    <dialog id="consent" class="dialog">
+      <h2 data-i18n="consent.title"></h2>
+      <p id="consent-text" class="dialog-text"></p>
+      <p class="hint" data-i18n="consent.warning"></p>
+      <p id="consent-countdown" class="countdown"></p>
+      <div class="form-actions">
+        <button
+          id="consent-decline"
+          class="button button--secondary"
+          data-i18n="consent.decline"
+        ></button>
+        <button id="consent-accept" class="button" data-i18n="consent.accept"></button>
+      </div>
+    </dialog>
 
     <script type="module" src="./src/main.ts"></script>
   </body>

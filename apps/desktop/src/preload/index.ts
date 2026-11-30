@@ -1,10 +1,11 @@
-import { contextBridge } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
+import type { RemoraApi } from './api.js';
 
 /** The only bridge between the page and the system. Will grow with screen capture and input. */
-const api = {
-  platform: process.platform,
+const api: RemoraApi = {
+  requestAttention() {
+    ipcRenderer.send('request-attention');
+  },
 };
 
 contextBridge.exposeInMainWorld('remora', api);
-
-export type RemoraApi = typeof api;
