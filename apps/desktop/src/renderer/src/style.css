@@ -196,6 +196,10 @@ body {
   font-weight: 600;
 }
 
+.banner--pending {
+  background: #d97706;
+}
+
 .banner .button--danger {
   background: #ffffff;
   color: #b91c1c;

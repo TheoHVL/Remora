@@ -39,6 +39,7 @@ const en = {
   'consent.accept': 'Accept',
 
   'session.hostBanner': 'Your screen is shared with {name}',
+  'session.choosingScreen': 'Choose the screen to share in the system window…',
   'session.end': 'End session',
 };
 
@@ -84,6 +85,7 @@ const fr: Record<keyof typeof en, string> = {
   'consent.accept': 'Accepter',
 
   'session.hostBanner': 'Votre écran est partagé avec {name}',
+  'session.choosingScreen': "Choisissez l'écran à partager dans la fenêtre du système…",
   'session.end': 'Terminer la session',
 };
 

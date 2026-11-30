@@ -39,6 +39,7 @@ const ui = {
   viewerSessionText: element('viewer-session-text', HTMLElement),
   hostBanner: element('host-banner', HTMLElement),
   hostBannerText: element('host-banner-text', HTMLElement),
+  hostBannerIcon: element('host-banner-icon', HTMLElement),
   consent: element('consent', HTMLDialogElement),
   consentText: element('consent-text', HTMLElement),
   consentCountdown: element('consent-countdown', HTMLElement),
@@ -57,6 +58,8 @@ let password = '';
 let consentTimer: ReturnType<typeof setInterval> | undefined;
 /** WebRTC connection of the current session (both sides). */
 let peer: PeerConnection | null = null;
+/** Host side: name of the viewer of the pending request or current session. */
+let viewerName = '';
 /** Viewer side: whether the remote screen has been received during this session. */
 let screenReceived = false;
 
@@ -111,7 +114,7 @@ function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-reque
 
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
   ui.consentText.textContent = t('consent.text', { name: message.viewerName });
-  ui.hostBannerText.textContent = t('session.hostBanner', { name: message.viewerName });
+  viewerName = message.viewerName;
   ui.consent.showModal();
   window.remora.requestAttention({
     title: t('consent.title'),
@@ -151,6 +154,8 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
   }
   signaling.send({ type: 'connect-response', accepted: true });
   role = 'host';
+  // Until the user has picked the screen in the system dialog, nothing is shared yet.
+  setHostBanner('pending');
   ui.hostBanner.hidden = false;
 
   peer = new PeerConnection({
@@ -162,10 +167,26 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
     },
   });
   // If the screen capture is refused (e.g. the user closes the system picker), end the session.
-  peer.startAsHost().catch((error: unknown) => {
-    console.error('Screen capture failed', error);
-    endSession(true);
-  });
+  peer
+    .startAsHost()
+    .then(() => {
+      if (role === 'host') setHostBanner('sharing');
+    })
+    .catch((error: unknown) => {
+      console.error('Screen capture failed', error);
+      endSession(true);
+    });
+}
+
+/** The banner says what is really happening: waiting for the screen choice, or sharing. */
+function setHostBanner(state: 'pending' | 'sharing'): void {
+  ui.hostBanner.classList.toggle('banner--pending', state === 'pending');
+  ui.hostBannerIcon.textContent = state === 'pending' ? '🟠' : '🔴';
+  // textContent (never innerHTML): the name comes from the network and is shown as plain text.
+  ui.hostBannerText.textContent =
+    state === 'pending'
+      ? t('session.choosingScreen')
+      : t('session.hostBanner', { name: viewerName });
 }
 
 // ---------- Viewer side (the technician) ----------
