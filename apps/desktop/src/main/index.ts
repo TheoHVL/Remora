@@ -1,5 +1,16 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  ipcMain,
+  Notification,
+  session,
+  shell,
+} from 'electron';
+
+/** The app's only window (null until created, or after it was closed). */
+let mainWindow: BrowserWindow | null = null;
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -17,6 +28,11 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
     },
+  });
+
+  mainWindow = window;
+  window.on('closed', () => {
+    mainWindow = null;
   });
 
   // Avoid a white flash: show the window once its content is ready.
@@ -44,18 +60,83 @@ function createWindow(): void {
   }
 }
 
-// A connection request arrived: make sure the user sees it, even if the window is minimized.
-ipcMain.on('request-attention', (event) => {
-  const window = BrowserWindow.fromWebContents(event.sender);
-  if (!window) return;
+function bringToFront(window: BrowserWindow): void {
   if (window.isMinimized()) window.restore();
   window.show();
   window.focus();
-  // Some systems refuse to steal the focus: the flashing taskbar icon is the fallback.
+}
+
+/** Text received from the page: checked like any other untrusted input. */
+function isShortText(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 200;
+}
+
+/** Notification of the pending request, closed as soon as the user has answered. */
+let requestNotification: Notification | null = null;
+
+// A connection request arrived: make sure the user sees it, even if the window is hidden.
+ipcMain.on('request-attention', (event, notification: unknown) => {
+  const window = mainWindow;
+  // Only our own page may ask for this.
+  if (!window || event.sender !== window.webContents) return;
+  bringToFront(window);
+  // Most systems refuse to let an app steal the focus: the flashing taskbar icon
+  // and the system notification are the fallbacks.
   window.flashFrame(true);
+
+  if (
+    Notification.isSupported() &&
+    typeof notification === 'object' &&
+    notification !== null &&
+    'title' in notification &&
+    'body' in notification &&
+    isShortText(notification.title) &&
+    isShortText(notification.body)
+  ) {
+    requestNotification?.close();
+    requestNotification = new Notification({
+      title: notification.title,
+      body: notification.body,
+      // Stays on screen until the request is answered (closed by 'clear-attention').
+      urgency: 'critical',
+    });
+    requestNotification.on('click', () => {
+      bringToFront(window);
+    });
+    requestNotification.show();
+  }
+});
+
+// The request was answered, cancelled or timed out: the notification is no longer relevant.
+ipcMain.on('clear-attention', (event) => {
+  const window = mainWindow;
+  if (!window || event.sender !== window.webContents) return;
+  window.flashFrame(false);
+  requestNotification?.close();
+  requestNotification = null;
 });
 
 void app.whenReady().then(() => {
+  // The page asks for the screen with getDisplayMedia(): share the primary screen.
+  // (On Linux with Wayland, the system shows its own screen picker first.)
+  session.defaultSession.setDisplayMediaRequestHandler(
+    (_request, callback) => {
+      // The callback must ALWAYS be called: otherwise the page waits forever.
+      desktopCapturer
+        .getSources({ types: ['screen'] })
+        .then((sources) => {
+          const screen = sources[0];
+          if (!screen) console.error('Screen capture: no screen available');
+          callback(screen ? { video: screen } : {});
+        })
+        .catch((error: unknown) => {
+          console.error('Screen capture: could not list the screens', error);
+          callback({});
+        });
+    },
+    { useSystemPicker: true },
+  );
+
   createWindow();
 
   // macOS: re-create a window when the dock icon is clicked.
