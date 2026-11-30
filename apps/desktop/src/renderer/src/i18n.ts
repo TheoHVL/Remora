@@ -1,26 +1,88 @@
 const en = {
   'status.online': 'Connected',
   'status.offline': 'Offline',
+
   'host.title': 'Allow remote access',
   'host.hint': 'Give these details to the person who will help you.',
   'host.idLabel': 'Your ID',
   'host.passwordLabel': 'Password',
   'host.newPassword': 'New',
+
   'viewer.title': 'Control a remote device',
-  'viewer.soon': 'Coming soon.',
+  'viewer.idLabel': 'Remote device ID',
+  'viewer.passwordLabel': 'Password',
+  'viewer.nameLabel': 'Your name (shown to the other person)',
+  'viewer.connect': 'Connect',
+  'viewer.cancel': 'Cancel',
+  'viewer.waiting': 'Waiting for the other person to accept…',
+  'viewer.invalid-id': 'The ID must contain 9 digits.',
+  'viewer.missing-password': 'Enter the password of the remote device.',
+  'viewer.missing-name': 'Enter your name.',
+  'viewer.connected': 'Connected to {id}',
+  'viewer.videoSoon': 'The remote screen will appear here.',
+  'viewer.disconnect': 'Disconnect',
+
+  'reject.unknown-device': 'No device with this ID is online.',
+  'reject.wrong-password': 'Wrong password.',
+  'reject.busy': 'This device is busy (session or request in progress).',
+  'reject.declined': 'The request was declined.',
+  'reject.timeout': 'The other person did not answer.',
+  'reject.rate-limited': 'Too many attempts. Try again in a minute.',
+  'reject.host-disconnected': 'The device went offline.',
+
+  'consent.title': 'Remote control request',
+  'consent.text': '{name} wants to see and control your screen.',
+  'consent.warning': 'Only accept if you are expecting this person.',
+  'consent.countdown': 'Automatically declined in {seconds} s',
+  'consent.decline': 'Decline',
+  'consent.accept': 'Accept',
+
+  'session.hostBanner': 'Your screen is shared with {name}',
+  'session.end': 'End session',
 };
 
 /** Every language must define exactly the same keys as English (checked by TypeScript). */
 const fr: Record<keyof typeof en, string> = {
   'status.online': 'Connecté',
   'status.offline': 'Hors ligne',
+
   'host.title': "Autoriser l'accès à ce poste",
   'host.hint': 'Communiquez ces informations à la personne qui doit vous aider.',
   'host.idLabel': 'Votre ID',
   'host.passwordLabel': 'Mot de passe',
   'host.newPassword': 'Nouveau',
+
   'viewer.title': 'Contrôler un poste distant',
-  'viewer.soon': 'Bientôt disponible.',
+  'viewer.idLabel': 'ID du poste distant',
+  'viewer.passwordLabel': 'Mot de passe',
+  'viewer.nameLabel': "Votre nom (affiché à l'autre personne)",
+  'viewer.connect': 'Se connecter',
+  'viewer.cancel': 'Annuler',
+  'viewer.waiting': "En attente de l'accord de l'autre personne…",
+  'viewer.invalid-id': "L'ID doit contenir 9 chiffres.",
+  'viewer.missing-password': 'Saisissez le mot de passe du poste distant.',
+  'viewer.missing-name': 'Saisissez votre nom.',
+  'viewer.connected': 'Connecté à {id}',
+  'viewer.videoSoon': "L'écran distant s'affichera ici.",
+  'viewer.disconnect': 'Déconnecter',
+
+  'reject.unknown-device': 'Aucun poste en ligne avec cet ID.',
+  'reject.wrong-password': 'Mot de passe incorrect.',
+  'reject.busy': 'Ce poste est occupé (session ou demande en cours).',
+  'reject.declined': 'La demande a été refusée.',
+  'reject.timeout': "L'autre personne n'a pas répondu.",
+  'reject.rate-limited': 'Trop de tentatives. Réessayez dans une minute.',
+  'reject.host-disconnected': "Le poste s'est déconnecté.",
+
+  'consent.title': 'Demande de prise en main',
+  'consent.text': '{name} souhaite voir et contrôler votre écran.',
+  'consent.warning': "N'acceptez que si vous attendez cette personne.",
+  'consent.countdown': 'Refus automatique dans {seconds} s',
+  'consent.decline': 'Refuser',
+  'consent.accept': 'Accepter',
+
+  'session.hostBanner': 'Votre écran est partagé avec {name}',
+  'session.end': 'Terminer la session',
 };
 
 export type TranslationKey = keyof typeof en;
@@ -31,8 +93,13 @@ type Language = keyof typeof languages;
 /** French if the system is in French, English otherwise. */
 export const language: Language = navigator.language.startsWith('fr') ? 'fr' : 'en';
 
-export function t(key: TranslationKey): string {
-  return languages[language][key];
+/** Translated text; `{name}`-style placeholders are replaced by `params`. */
+export function t(key: TranslationKey, params: Record<string, string> = {}): string {
+  let text = languages[language][key];
+  for (const [name, value] of Object.entries(params)) {
+    text = text.replaceAll(`{${name}}`, value);
+  }
+  return text;
 }
 
 function isTranslationKey(key: string): key is TranslationKey {

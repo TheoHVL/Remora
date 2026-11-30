@@ -13,7 +13,9 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "start": "electron-vite preview"
+    "start": "electron-vite preview",
+    "predev": "install-electron",
+    "prestart": "install-electron"
   },
   "dependencies": {
     "@remora/shared": "^0.0.0"

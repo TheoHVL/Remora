@@ -1,4 +1,10 @@
-import { formatDeviceId } from '@remora/shared';
+import {
+  formatDeviceId,
+  normalizeDeviceId,
+  type RejectReason,
+  type ServerMessage,
+} from '@remora/shared';
+import { buildConnectRequest, decideConnectRequest } from './connect-request.js';
 import { t, translatePage } from './i18n.js';
 import { generatePassword } from './password.js';
 import { SignalingClient } from './signaling-client.js';
@@ -6,31 +12,216 @@ import { SignalingClient } from './signaling-client.js';
 /** Server address, configurable at build time with the VITE_SIGNALING_URL variable. */
 const SIGNALING_URL: string =
   (import.meta.env.VITE_SIGNALING_URL as string | undefined) ?? 'ws://localhost:8080';
+/** Requests the host user does not answer are declined after this delay. */
+const CONSENT_TIMEOUT_SECONDS = 60;
 
-function element(id: string): HTMLElement {
+/** Finds an element of the page and checks its type at runtime. */
+function element<T extends HTMLElement>(id: string, type: new () => T): T {
   const found = document.getElementById(id);
-  if (!found) throw new Error(`Missing element #${id}`);
+  if (!(found instanceof type)) throw new Error(`Missing or invalid element #${id}`);
   return found;
 }
 
-const statusBadge = element('status');
-const deviceIdText = element('device-id');
-const passwordText = element('password');
+const ui = {
+  status: element('status', HTMLElement),
+  deviceId: element('device-id', HTMLElement),
+  password: element('password', HTMLElement),
+  home: element('home', HTMLElement),
+  connectForm: element('connect-form', HTMLFormElement),
+  targetId: element('target-id', HTMLInputElement),
+  targetPassword: element('target-password', HTMLInputElement),
+  viewerName: element('viewer-name', HTMLInputElement),
+  connectButton: element('connect-button', HTMLButtonElement),
+  cancelButton: element('cancel-button', HTMLButtonElement),
+  connectMessage: element('connect-message', HTMLElement),
+  viewerSession: element('viewer-session', HTMLElement),
+  viewerSessionText: element('viewer-session-text', HTMLElement),
+  hostBanner: element('host-banner', HTMLElement),
+  hostBannerText: element('host-banner-text', HTMLElement),
+  consent: element('consent', HTMLDialogElement),
+  consentText: element('consent-text', HTMLElement),
+  consentCountdown: element('consent-countdown', HTMLElement),
+};
+
+/**
+ * - idle: nothing in progress
+ * - waiting: viewer side, request sent, waiting for the host's answer
+ * - viewer / host: in a session, on one side or the other
+ */
+type Role = 'idle' | 'waiting' | 'viewer' | 'host';
+let role: Role = 'idle';
+let password = '';
+let consentTimer: ReturnType<typeof setInterval> | undefined;
+
+// ---------- Common ----------
 
 function setOnline(online: boolean): void {
-  statusBadge.textContent = t(online ? 'status.online' : 'status.offline');
-  statusBadge.classList.toggle('status--online', online);
-  statusBadge.classList.toggle('status--offline', !online);
-  if (!online) deviceIdText.textContent = '— — —';
+  ui.status.textContent = t(online ? 'status.online' : 'status.offline');
+  ui.status.classList.toggle('status--online', online);
+  ui.status.classList.toggle('status--offline', !online);
+  if (!online) ui.deviceId.textContent = '— — —';
 }
 
 function renewPassword(): void {
-  passwordText.textContent = generatePassword();
+  password = generatePassword();
+  ui.password.textContent = password;
 }
 
-translatePage();
-renewPassword();
-element('new-password').addEventListener('click', renewPassword);
+function endSession(notifyPeer: boolean): void {
+  if (notifyPeer) signaling.send({ type: 'end-session' });
+  if (role === 'host') {
+    ui.hostBanner.hidden = true;
+    renewPassword(); // one-time password: never reusable after a session
+  }
+  ui.viewerSession.hidden = true;
+  ui.home.hidden = false;
+  setWaiting(false);
+  role = 'idle';
+}
+
+// ---------- Host side (the controlled device) ----------
+
+function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-request' }>): void {
+  const decision = decideConnectRequest({
+    busy: role !== 'idle' || ui.consent.open,
+    expectedPassword: password,
+    receivedPassword: message.password,
+  });
+  if (decision !== 'ask-user') {
+    signaling.send({ type: 'connect-response', accepted: false, reason: decision });
+    return;
+  }
+
+  // textContent (never innerHTML): the name comes from the network and is shown as plain text.
+  ui.consentText.textContent = t('consent.text', { name: message.viewerName });
+  ui.hostBannerText.textContent = t('session.hostBanner', { name: message.viewerName });
+  ui.consent.showModal();
+  window.remora.requestAttention();
+
+  // Countdown shown to the user; the request is declined when it reaches 0.
+  let secondsLeft = CONSENT_TIMEOUT_SECONDS;
+  showCountdown(secondsLeft);
+  consentTimer = setInterval(() => {
+    secondsLeft -= 1;
+    if (secondsLeft <= 0) {
+      answerConsent(false, 'timeout');
+    } else {
+      showCountdown(secondsLeft);
+    }
+  }, 1_000);
+}
+
+function showCountdown(seconds: number): void {
+  ui.consentCountdown.textContent = t('consent.countdown', { seconds: String(seconds) });
+}
+
+function closeConsent(): void {
+  clearInterval(consentTimer);
+  if (ui.consent.open) ui.consent.close();
+}
+
+function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): void {
+  closeConsent();
+  if (!accepted) {
+    signaling.send({ type: 'connect-response', accepted: false, reason });
+    return;
+  }
+  signaling.send({ type: 'connect-response', accepted: true });
+  role = 'host';
+  ui.hostBanner.hidden = false;
+}
+
+// ---------- Viewer side (the technician) ----------
+
+function setWaiting(waiting: boolean): void {
+  ui.connectButton.disabled = waiting;
+  ui.cancelButton.hidden = !waiting;
+  for (const input of [ui.targetId, ui.targetPassword, ui.viewerName]) input.disabled = waiting;
+}
+
+function showConnectMessage(text: string): void {
+  ui.connectMessage.textContent = text;
+}
+
+function onSubmit(event: SubmitEvent): void {
+  event.preventDefault();
+  if (role !== 'idle') return;
+
+  const request = buildConnectRequest({
+    targetId: ui.targetId.value,
+    password: ui.targetPassword.value,
+    viewerName: ui.viewerName.value,
+  });
+  if (!request.ok) {
+    showConnectMessage(t(`viewer.${request.error}`));
+    return;
+  }
+
+  role = 'waiting';
+  setWaiting(true);
+  showConnectMessage(t('viewer.waiting'));
+  signaling.send(request.message);
+}
+
+function cancelRequest(): void {
+  if (role !== 'waiting') return;
+  signaling.send({ type: 'cancel-request' });
+  role = 'idle';
+  setWaiting(false);
+  showConnectMessage('');
+}
+
+function onAccepted(): void {
+  if (role !== 'waiting') {
+    // The host accepted just after we cancelled: close the session right away.
+    signaling.send({ type: 'end-session' });
+    return;
+  }
+  role = 'viewer';
+  setWaiting(false);
+  showConnectMessage('');
+  ui.targetPassword.value = '';
+  ui.viewerSessionText.textContent = t('viewer.connected', {
+    id: formatDeviceId(normalizeDeviceId(ui.targetId.value)),
+  });
+  ui.home.hidden = true;
+  ui.viewerSession.hidden = false;
+}
+
+function onRejected(reason: RejectReason): void {
+  if (role !== 'waiting') return;
+  role = 'idle';
+  setWaiting(false);
+  showConnectMessage(t(`reject.${reason}`));
+}
+
+// ---------- Wiring ----------
+
+function onServerMessage(message: ServerMessage): void {
+  switch (message.type) {
+    case 'registered':
+      ui.deviceId.textContent = formatDeviceId(message.id);
+      break;
+    case 'connect-request':
+      onConnectRequest(message);
+      break;
+    case 'request-cancelled':
+      closeConsent();
+      break;
+    case 'accepted':
+      onAccepted();
+      break;
+    case 'rejected':
+      onRejected(message.reason);
+      break;
+    case 'session-ended':
+      endSession(false);
+      break;
+    case 'signal':
+      // WebRTC: next step.
+      break;
+  }
+}
 
 const signaling = new SignalingClient(SIGNALING_URL, {
   onOnline() {
@@ -39,11 +230,34 @@ const signaling = new SignalingClient(SIGNALING_URL, {
   },
   onOffline() {
     setOnline(false);
+    closeConsent();
+    endSession(false);
   },
-  onMessage(message) {
-    if (message.type === 'registered') {
-      deviceIdText.textContent = formatDeviceId(message.id);
-    }
-  },
+  onMessage: onServerMessage,
 });
+
+translatePage();
+renewPassword();
+
+element('new-password', HTMLElement).addEventListener('click', renewPassword);
+ui.connectForm.addEventListener('submit', onSubmit);
+ui.cancelButton.addEventListener('click', cancelRequest);
+element('consent-accept', HTMLElement).addEventListener('click', () => {
+  answerConsent(true);
+});
+element('consent-decline', HTMLElement).addEventListener('click', () => {
+  answerConsent(false);
+});
+// Escape key on the dialog = decline.
+ui.consent.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  answerConsent(false);
+});
+element('host-end', HTMLElement).addEventListener('click', () => {
+  endSession(true);
+});
+element('viewer-end', HTMLElement).addEventListener('click', () => {
+  endSession(true);
+});
+
 signaling.connect();

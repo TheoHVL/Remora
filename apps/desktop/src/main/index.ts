@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -24,6 +24,11 @@ function createWindow(): void {
     window.show();
   });
 
+  // Stop flashing the taskbar icon once the user has looked at the window.
+  window.on('focus', () => {
+    window.flashFrame(false);
+  });
+
   // Links open in the user's browser, never inside the app.
   window.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url);
@@ -38,6 +43,17 @@ function createWindow(): void {
     void window.loadFile(join(import.meta.dirname, '../renderer/index.html'));
   }
 }
+
+// A connection request arrived: make sure the user sees it, even if the window is minimized.
+ipcMain.on('request-attention', (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+  // Some systems refuse to steal the focus: the flashing taskbar icon is the fallback.
+  window.flashFrame(true);
+});
 
 void app.whenReady().then(() => {
   createWindow();
