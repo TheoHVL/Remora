@@ -19,7 +19,8 @@ const en = {
   'viewer.missing-password': 'Enter the password of the remote device.',
   'viewer.missing-name': 'Enter your name.',
   'viewer.connected': 'Connected to {id}',
-  'viewer.videoSoon': 'The remote screen will appear here.',
+  'viewer.waitingScreen': 'Waiting for the remote screen…',
+  'viewer.screenUnavailable': 'The remote screen could not be shared. The session was ended.',
   'viewer.disconnect': 'Disconnect',
 
   'reject.unknown-device': 'No device with this ID is online.',
@@ -63,7 +64,8 @@ const fr: Record<keyof typeof en, string> = {
   'viewer.missing-password': 'Saisissez le mot de passe du poste distant.',
   'viewer.missing-name': 'Saisissez votre nom.',
   'viewer.connected': 'Connecté à {id}',
-  'viewer.videoSoon': "L'écran distant s'affichera ici.",
+  'viewer.waitingScreen': "En attente de l'écran distant…",
+  'viewer.screenUnavailable': "L'écran distant n'a pas pu être partagé. La session a été fermée.",
   'viewer.disconnect': 'Déconnecter',
 
   'reject.unknown-device': 'Aucun poste en ligne avec cet ID.',

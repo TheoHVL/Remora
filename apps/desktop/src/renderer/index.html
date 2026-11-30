@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; media-src 'self' blob: mediastream:"
     />
     <title>Remora</title>
     <link rel="stylesheet" href="./src/style.css" />
@@ -97,7 +97,10 @@
           data-i18n="viewer.disconnect"
         ></button>
       </div>
-      <div class="screen-placeholder" data-i18n="viewer.videoSoon"></div>
+      <div class="screen">
+        <video id="remote-video" class="screen-video" autoplay playsinline muted></video>
+        <p id="screen-placeholder" class="screen-placeholder" data-i18n="viewer.waitingScreen"></p>
+      </div>
     </section>
 
     <!-- Host side: the user must explicitly accept every request -->

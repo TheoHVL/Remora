@@ -1,0 +1,120 @@
+import type { SignalData } from '@remora/shared';
+import { withTimeout } from './timeout.js';
+
+/** STUN/TURN servers. Empty for now: on a local network, peers reach each other directly. */
+const ICE_SERVERS: RTCIceServer[] = [];
+/** Time left to the user to answer the system's screen sharing dialog. */
+const CAPTURE_TIMEOUT_MS = 60_000;
+
+export interface PeerCallbacks {
+  /** Sends WebRTC data to the other peer through the signaling server. */
+  sendSignal(data: SignalData): void;
+  /** Viewer side: the remote screen is available. */
+  onRemoteStream?(stream: MediaStream): void;
+  /** The direct connection could not be established or was lost. */
+  onFailed(): void;
+}
+
+/**
+ * Direct WebRTC connection between the host and the viewer.
+ * The host captures its screen and makes the offer; the viewer answers and displays it.
+ */
+export class PeerConnection {
+  private readonly connection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  /** ICE candidates that arrived before the remote description: applied once it is set. */
+  private pendingCandidates: RTCIceCandidateInit[] = [];
+  private localStream: MediaStream | null = null;
+  private closed = false;
+
+  constructor(private readonly callbacks: PeerCallbacks) {
+    this.connection.addEventListener('icecandidate', (event) => {
+      const candidate = event.candidate?.toJSON();
+      if (candidate?.candidate) {
+        callbacks.sendSignal({
+          candidate: {
+            candidate: candidate.candidate,
+            sdpMid: candidate.sdpMid,
+            sdpMLineIndex: candidate.sdpMLineIndex,
+            usernameFragment: candidate.usernameFragment,
+          },
+        });
+      }
+    });
+
+    this.connection.addEventListener('track', (event) => {
+      const stream = event.streams[0];
+      if (stream) callbacks.onRemoteStream?.(stream);
+    });
+
+    this.connection.addEventListener('connectionstatechange', () => {
+      if (this.connection.connectionState === 'failed') callbacks.onFailed();
+    });
+  }
+
+  /** Host side: captures the screen and sends the offer. Throws if the capture is refused. */
+  async startAsHost(): Promise<void> {
+    const stream = await withTimeout(
+      navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 30, max: 60 } },
+        audio: false,
+      }),
+      CAPTURE_TIMEOUT_MS,
+      'Screen capture timed out',
+    );
+    // The session may have ended while the user was choosing the screen.
+    if (this.closed) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+    this.localStream = stream;
+    for (const track of stream.getTracks()) {
+      // Remote support shows text: keep it sharp, even if the frame rate has to drop.
+      track.contentHint = 'detail';
+      this.connection.addTrack(track, stream);
+      // The user stopped the sharing from the system (e.g. Wayland's indicator).
+      track.addEventListener('ended', () => {
+        this.callbacks.onFailed();
+      });
+    }
+
+    const offer = await this.connection.createOffer();
+    await this.connection.setLocalDescription(offer);
+    this.sendLocalDescription();
+  }
+
+  /** Handles WebRTC data received from the other peer. */
+  async handleSignal(data: SignalData): Promise<void> {
+    if ('sdp' in data) {
+      await this.connection.setRemoteDescription(data.sdp);
+      for (const candidate of this.pendingCandidates) {
+        await this.connection.addIceCandidate(candidate);
+      }
+      this.pendingCandidates = [];
+
+      if (data.sdp.type === 'offer') {
+        // Viewer side: answer the host's offer.
+        const answer = await this.connection.createAnswer();
+        await this.connection.setLocalDescription(answer);
+        this.sendLocalDescription();
+      }
+    } else if (this.connection.remoteDescription) {
+      await this.connection.addIceCandidate(data.candidate);
+    } else {
+      this.pendingCandidates.push(data.candidate);
+    }
+  }
+
+  /** Stops the screen capture and closes the connection. */
+  close(): void {
+    this.closed = true;
+    for (const track of this.localStream?.getTracks() ?? []) track.stop();
+    this.connection.close();
+  }
+
+  private sendLocalDescription(): void {
+    const description = this.connection.localDescription;
+    if (description?.type === 'offer' || description?.type === 'answer') {
+      this.callbacks.sendSignal({ sdp: { type: description.type, sdp: description.sdp } });
+    }
+  }
+}

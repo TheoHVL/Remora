@@ -7,6 +7,7 @@ import {
 import { buildConnectRequest, decideConnectRequest } from './connect-request.js';
 import { t, translatePage } from './i18n.js';
 import { generatePassword } from './password.js';
+import { PeerConnection } from './peer-connection.js';
 import { SignalingClient } from './signaling-client.js';
 
 /** Server address, configurable at build time with the VITE_SIGNALING_URL variable. */
@@ -41,6 +42,8 @@ const ui = {
   consent: element('consent', HTMLDialogElement),
   consentText: element('consent-text', HTMLElement),
   consentCountdown: element('consent-countdown', HTMLElement),
+  remoteVideo: element('remote-video', HTMLVideoElement),
+  screenPlaceholder: element('screen-placeholder', HTMLElement),
 };
 
 /**
@@ -52,6 +55,10 @@ type Role = 'idle' | 'waiting' | 'viewer' | 'host';
 let role: Role = 'idle';
 let password = '';
 let consentTimer: ReturnType<typeof setInterval> | undefined;
+/** WebRTC connection of the current session (both sides). */
+let peer: PeerConnection | null = null;
+/** Viewer side: whether the remote screen has been received during this session. */
+let screenReceived = false;
 
 // ---------- Common ----------
 
@@ -67,8 +74,18 @@ function renewPassword(): void {
   ui.password.textContent = password;
 }
 
-function endSession(notifyPeer: boolean): void {
+/** `byUser`: the local user clicked "End session" / "Disconnect" (no error to show). */
+function endSession(notifyPeer: boolean, byUser = false): void {
   if (notifyPeer) signaling.send({ type: 'end-session' });
+  // The session ended before any image arrived: tell the viewer why nothing was shown.
+  if (role === 'viewer' && !screenReceived && !byUser) {
+    showConnectMessage(t('viewer.screenUnavailable'));
+  }
+  screenReceived = false;
+  peer?.close();
+  peer = null;
+  ui.remoteVideo.srcObject = null;
+  ui.screenPlaceholder.hidden = false;
   if (role === 'host') {
     ui.hostBanner.hidden = true;
     renewPassword(); // one-time password: never reusable after a session
@@ -96,7 +113,10 @@ function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-reque
   ui.consentText.textContent = t('consent.text', { name: message.viewerName });
   ui.hostBannerText.textContent = t('session.hostBanner', { name: message.viewerName });
   ui.consent.showModal();
-  window.remora.requestAttention();
+  window.remora.requestAttention({
+    title: t('consent.title'),
+    body: t('consent.text', { name: message.viewerName }),
+  });
 
   // Countdown shown to the user; the request is declined when it reaches 0.
   let secondsLeft = CONSENT_TIMEOUT_SECONDS;
@@ -117,7 +137,10 @@ function showCountdown(seconds: number): void {
 
 function closeConsent(): void {
   clearInterval(consentTimer);
-  if (ui.consent.open) ui.consent.close();
+  if (ui.consent.open) {
+    ui.consent.close();
+    window.remora.clearAttention();
+  }
 }
 
 function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): void {
@@ -129,6 +152,20 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
   signaling.send({ type: 'connect-response', accepted: true });
   role = 'host';
   ui.hostBanner.hidden = false;
+
+  peer = new PeerConnection({
+    sendSignal: (data) => {
+      signaling.send({ type: 'signal', data });
+    },
+    onFailed: () => {
+      endSession(true);
+    },
+  });
+  // If the screen capture is refused (e.g. the user closes the system picker), end the session.
+  peer.startAsHost().catch((error: unknown) => {
+    console.error('Screen capture failed', error);
+    endSession(true);
+  });
 }
 
 // ---------- Viewer side (the technician) ----------
@@ -186,6 +223,20 @@ function onAccepted(): void {
   });
   ui.home.hidden = true;
   ui.viewerSession.hidden = false;
+
+  peer = new PeerConnection({
+    sendSignal: (data) => {
+      signaling.send({ type: 'signal', data });
+    },
+    onRemoteStream: (stream) => {
+      ui.remoteVideo.srcObject = stream;
+      ui.screenPlaceholder.hidden = true;
+      screenReceived = true;
+    },
+    onFailed: () => {
+      endSession(true);
+    },
+  });
 }
 
 function onRejected(reason: RejectReason): void {
@@ -218,7 +269,9 @@ function onServerMessage(message: ServerMessage): void {
       endSession(false);
       break;
     case 'signal':
-      // WebRTC: next step.
+      peer?.handleSignal(message.data).catch((error: unknown) => {
+        console.error('Invalid WebRTC signal', error);
+      });
       break;
   }
 }
@@ -254,10 +307,10 @@ ui.consent.addEventListener('cancel', (event) => {
   answerConsent(false);
 });
 element('host-end', HTMLElement).addEventListener('click', () => {
-  endSession(true);
+  endSession(true, true);
 });
 element('viewer-end', HTMLElement).addEventListener('click', () => {
-  endSession(true);
+  endSession(true, true);
 });
 
 signaling.connect();
