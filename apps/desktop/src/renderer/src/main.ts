@@ -1,6 +1,8 @@
 import {
   formatDeviceId,
   normalizeDeviceId,
+  parseHostEvent,
+  parseInputEvent,
   type RejectReason,
   type ServerMessage,
 } from '@remora/shared';
@@ -8,7 +10,9 @@ import { buildConnectRequest, decideConnectRequest } from './connect-request.js'
 import { t, translatePage } from './i18n.js';
 import { generatePassword } from './password.js';
 import { PeerConnection } from './peer-connection.js';
+import { formatStats, summarizeStats, type StatEntry } from './connection-stats.js';
 import { SignalingClient } from './signaling-client.js';
+import { captureViewerInput } from './viewer-input.js';
 
 /** Server address, configurable at build time with the VITE_SIGNALING_URL variable. */
 const SIGNALING_URL: string =
@@ -45,6 +49,10 @@ const ui = {
   consentCountdown: element('consent-countdown', HTMLElement),
   remoteVideo: element('remote-video', HTMLVideoElement),
   screenPlaceholder: element('screen-placeholder', HTMLElement),
+  controlToggle: element('control-toggle', HTMLButtonElement),
+  controlBadge: element('control-badge', HTMLElement),
+  statsToggle: element('stats-toggle', HTMLButtonElement),
+  statsPanel: element('stats-panel', HTMLElement),
 };
 
 /**
@@ -62,6 +70,12 @@ let peer: PeerConnection | null = null;
 let viewerName = '';
 /** Viewer side: whether the remote screen has been received during this session. */
 let screenReceived = false;
+/**
+ * Whether the viewer may control the mouse and keyboard. Decided by the HOST only: the viewer
+ * just displays it. Even a modified viewer app cannot get around it, since the host drops
+ * the events itself.
+ */
+let controlAllowed = true;
 
 // ---------- Common ----------
 
@@ -85,6 +99,8 @@ function endSession(notifyPeer: boolean, byUser = false): void {
     showConnectMessage(t('viewer.screenUnavailable'));
   }
   screenReceived = false;
+  if (role === 'host') window.remora.setRemoteControl(false);
+  setControlAllowed(true);
   peer?.close();
   peer = null;
   ui.remoteVideo.srcObject = null;
@@ -165,6 +181,16 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
     onFailed: () => {
       endSession(true);
     },
+    onChannelOpen: () => {
+      // The viewer learns the current mode, and the mouse/keyboard are enabled if allowed.
+      peer?.send({ type: 'control-mode', allowed: controlAllowed });
+      window.remora.setRemoteControl(controlAllowed);
+    },
+    onChannelMessage: (data) => {
+      const input = parseInputEvent(data);
+      // Filtered here (host page) and checked again in the main process.
+      if (input && role === 'host' && controlAllowed) window.remora.sendInput(input);
+    },
   });
   // If the screen capture is refused (e.g. the user closes the system picker), end the session.
   peer
@@ -176,6 +202,37 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
       console.error('Screen capture failed', error);
       endSession(true);
     });
+}
+
+/** Viewer: refreshes the diagnostic panel every second while it is shown. */
+setInterval(() => {
+  if (ui.statsPanel.hidden || !peer || role !== 'viewer') return;
+  peer
+    .getStats()
+    .then((report) => {
+      // RTCStatsReport is a Map of id -> stat object.
+      const stats = [...report.values()] as StatEntry[];
+      ui.statsPanel.textContent = formatStats(summarizeStats(stats));
+    })
+    .catch(() => undefined);
+}, 1_000);
+
+/** Updates the mode on screen: toggle button (host) and badge (viewer). */
+function setControlAllowed(allowed: boolean): void {
+  controlAllowed = allowed;
+  const label = t(allowed ? 'control.allowed' : 'control.viewOnly');
+  ui.controlToggle.textContent = label;
+  ui.controlToggle.setAttribute('aria-pressed', String(allowed));
+  ui.controlBadge.textContent = label;
+  ui.remoteVideo.classList.toggle('screen-video--view-only', !allowed);
+}
+
+/** Host: switches between "control allowed" and "view only" at any time. */
+function toggleControl(): void {
+  if (role !== 'host') return;
+  setControlAllowed(!controlAllowed);
+  window.remora.setRemoteControl(controlAllowed);
+  peer?.send({ type: 'control-mode', allowed: controlAllowed });
 }
 
 /** The banner says what is really happening: waiting for the screen choice, or sharing. */
@@ -257,6 +314,10 @@ function onAccepted(): void {
     onFailed: () => {
       endSession(true);
     },
+    onChannelMessage: (data) => {
+      const event = parseHostEvent(data);
+      if (event?.type === 'control-mode') setControlAllowed(event.allowed);
+    },
   });
 }
 
@@ -312,6 +373,7 @@ const signaling = new SignalingClient(SIGNALING_URL, {
 
 translatePage();
 renewPassword();
+setControlAllowed(true); // initial label of the toggle button and badge
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);
@@ -327,6 +389,17 @@ ui.consent.addEventListener('cancel', (event) => {
   event.preventDefault();
   answerConsent(false);
 });
+ui.controlToggle.addEventListener('click', toggleControl);
+ui.statsToggle.addEventListener('click', () => {
+  ui.statsPanel.hidden = !ui.statsPanel.hidden;
+});
+captureViewerInput(
+  ui.remoteVideo,
+  (event) => {
+    peer?.send(event);
+  },
+  () => role === 'viewer' && controlAllowed,
+);
 element('host-end', HTMLElement).addEventListener('click', () => {
   endSession(true, true);
 });

@@ -1,3 +1,5 @@
+import type { InputEvent } from '@remora/shared';
+
 /** What the preload exposes to the page as `window.remora`. Shared by both sides. */
 export interface RemoraApi {
   /**
@@ -7,4 +9,8 @@ export interface RemoraApi {
   requestAttention(notification: { title: string; body: string }): void;
   /** Removes the notification and stops the flashing once the request is handled. */
   clearAttention(): void;
+  /** Host side: lets (or stops letting) the viewer's input act on this computer. */
+  setRemoteControl(enabled: boolean): void;
+  /** Host side: reproduces one mouse or keyboard event received from the viewer. */
+  sendInput(event: InputEvent): void;
 }

@@ -1,0 +1,59 @@
+/** What the viewer's diagnostic panel shows. `null` = not available yet. */
+export interface ConnectionStats {
+  /** Video frames per second actually displayed. */
+  fps: number | null;
+  width: number | null;
+  height: number | null;
+  /** Network round trip between the two computers, in milliseconds. */
+  rttMs: number | null;
+  /** Delay added by the video buffer before display, in milliseconds. */
+  bufferMs: number | null;
+  packetsLost: number | null;
+  /** "direct" on the same network, "relay" through a TURN server (phase 2). */
+  route: 'direct' | 'relay' | null;
+}
+
+/** One entry of a WebRTC statistics report. */
+export type StatEntry = Record<string, unknown> & { type: string; id: string };
+
+const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
+
+/** Extracts the useful figures from a WebRTC statistics report. */
+export function summarizeStats(report: Iterable<StatEntry>): ConnectionStats {
+  const stats = [...report];
+  const byId = new Map(stats.map((stat) => [stat.id, stat]));
+
+  const video = stats.find((stat) => stat.type === 'inbound-rtp' && stat.kind === 'video');
+  const pair = stats.find(
+    (stat) =>
+      stat.type === 'candidate-pair' && stat.state === 'succeeded' && stat.nominated === true,
+  );
+  const local = pair ? byId.get(String(pair.localCandidateId)) : undefined;
+
+  const delay = num(video?.jitterBufferDelay);
+  const emitted = num(video?.jitterBufferEmittedCount);
+  const rtt = num(pair?.currentRoundTripTime);
+
+  return {
+    fps: num(video?.framesPerSecond),
+    width: num(video?.frameWidth),
+    height: num(video?.frameHeight),
+    rttMs: rtt === null ? null : Math.round(rtt * 1000),
+    bufferMs: delay !== null && emitted ? Math.round((delay / emitted) * 1000) : null,
+    packetsLost: num(video?.packetsLost),
+    route: local ? (local.candidateType === 'relay' ? 'relay' : 'direct') : null,
+  };
+}
+
+/** One line of text for the diagnostic panel. */
+export function formatStats(stats: ConnectionStats): string {
+  const value = (number: number | null, unit = '') => (number === null ? '?' : `${number}${unit}`);
+  return [
+    `${value(stats.width)}×${value(stats.height)}`,
+    `${value(stats.fps === null ? null : Math.round(stats.fps))} fps`,
+    `RTT ${value(stats.rttMs, ' ms')}`,
+    `buffer ${value(stats.bufferMs, ' ms')}`,
+    `lost ${value(stats.packetsLost)}`,
+    stats.route ?? '?',
+  ].join(' · ');
+}

@@ -18,6 +18,10 @@
     "prestart": "install-electron"
   },
   "dependencies": {
+    "@nut-tree-fork/libnut-darwin": "^2.7.5",
+    "@nut-tree-fork/libnut-linux": "^2.7.5",
+    "@nut-tree-fork/libnut-win32": "^2.7.5",
     "@remora/shared": "^0.0.0"
-  }
+  },
+  "productName": "Remora"
 }

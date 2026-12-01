@@ -4,10 +4,21 @@ import {
   BrowserWindow,
   desktopCapturer,
   ipcMain,
+  Menu,
   Notification,
+  screen,
   session,
   shell,
+  MessageChannelMain,
+  utilityProcess,
+  type UtilityProcess,
 } from 'electron';
+import type { InputProcessMessage } from './input-process.js';
+
+// Name shown by the system (notifications, task manager) instead of "Electron".
+app.setName('Remora');
+// Windows: notifications are attributed to this identifier (otherwise to Electron).
+if (process.platform === 'win32') app.setAppUserModelId('com.theohvl.remora');
 
 /** The app's only window (null until created, or after it was closed). */
 let mainWindow: BrowserWindow | null = null;
@@ -33,6 +44,12 @@ function createWindow(): void {
   mainWindow = window;
   window.on('closed', () => {
     mainWindow = null;
+    setRemoteControl(false);
+  });
+
+  // Every (re)load of the page gets a fresh direct channel to the input process.
+  window.webContents.on('did-finish-load', () => {
+    connectInputChannel(window);
   });
 
   // Avoid a white flash: show the window once its content is ready.
@@ -116,7 +133,68 @@ ipcMain.on('clear-attention', (event) => {
   requestNotification = null;
 });
 
+/** Messages that act on this computer are only accepted from our own window. */
+function isFromMainWindow(event: Electron.IpcMainEvent): boolean {
+  return mainWindow !== null && event.sender === mainWindow.webContents;
+}
+
+// ---------- Mouse and keyboard simulation (separate process, see input-process.ts) ----------
+
+let inputProcess: UtilityProcess | null = null;
+/** Remembered so that a restarted input process gets the right state back. */
+let remoteControlEnabled = false;
+
+function startInputProcess(): UtilityProcess {
+  const child = utilityProcess.fork(join(import.meta.dirname, 'input-process.js'), [], {
+    serviceName: 'Remora input',
+    stdio: 'inherit',
+  });
+  child.on('exit', () => {
+    inputProcess = null;
+    // Crashed: start it again and plug it back to the page.
+    if (mainWindow) connectInputChannel(mainWindow);
+  });
+  child.postMessage({
+    kind: 'enable',
+    enabled: remoteControlEnabled,
+  } satisfies InputProcessMessage);
+  return child;
+}
+
+/** Plugs a direct channel between the page and the input process (main process not on it). */
+function connectInputChannel(window: BrowserWindow): void {
+  inputProcess ??= startInputProcess();
+  const { port1, port2 } = new MessageChannelMain();
+  inputProcess.postMessage({ kind: 'channel' } satisfies InputProcessMessage, [port2]);
+  window.webContents.postMessage('input-channel', null, [port1]);
+}
+
+function setRemoteControl(enabled: boolean): void {
+  remoteControlEnabled = enabled;
+  inputProcess?.postMessage({ kind: 'enable', enabled } satisfies InputProcessMessage);
+}
+
+// The host page turns the viewer's control on or off (session start/end, view-only mode).
+ipcMain.on('remote-control', (event, enabled: unknown) => {
+  if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
+  setRemoteControl(enabled);
+});
+
 void app.whenReady().then(() => {
+  if (process.env.REMORA_DEBUG_INPUT === '1') {
+    // Compared with libnut's screen size to detect display scaling issues.
+    const display = screen.getPrimaryDisplay();
+    console.log(
+      '[input] Electron primary display',
+      JSON.stringify(display.bounds),
+      'scale',
+      display.scaleFactor,
+    );
+  }
+  // In the packaged app, no menu: its shortcuts (Ctrl+R reloads, Ctrl+W closes...) would
+  // otherwise be triggered by the viewer's keyboard instead of being sent to the host.
+  if (app.isPackaged) Menu.setApplicationMenu(null);
+
   // The page asks for the screen with getDisplayMedia(): share the primary screen.
   // (On Linux with Wayland, the system shows its own screen picker first.)
   session.defaultSession.setDisplayMediaRequestHandler(
