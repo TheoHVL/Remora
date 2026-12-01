@@ -357,6 +357,7 @@ const signaling = new SignalingClient(SIGNALING_URL, {
 
 translatePage();
 renewPassword();
+setControlAllowed(true); // initial label of the toggle button and badge
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);

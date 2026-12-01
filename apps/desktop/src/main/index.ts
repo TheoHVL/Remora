@@ -14,6 +14,11 @@ import { RemoteInput } from './remote-input.js';
 
 const remoteInput = new RemoteInput();
 
+// Name shown by the system (notifications, task manager) instead of "Electron".
+app.setName('Remora');
+// Windows: notifications are attributed to this identifier (otherwise to Electron).
+if (process.platform === 'win32') app.setAppUserModelId('com.theohvl.remora');
+
 /** The app's only window (null until created, or after it was closed). */
 let mainWindow: BrowserWindow | null = null;
 
