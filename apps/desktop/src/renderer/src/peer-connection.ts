@@ -117,6 +117,11 @@ export class PeerConnection {
     }
   }
 
+  /** Raw WebRTC statistics (video quality, network delay...). */
+  getStats(): Promise<RTCStatsReport> {
+    return this.connection.getStats();
+  }
+
   /** Sends a message to the other peer on the data channel (ignored until it is open). */
   send(message: unknown): void {
     if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify(message));

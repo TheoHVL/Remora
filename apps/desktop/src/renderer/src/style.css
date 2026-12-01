@@ -299,3 +299,22 @@ body {
 .screen-video--view-only {
   cursor: not-allowed;
 }
+
+.stats-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 70%);
+  color: #ffffff;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+#stats-toggle {
+  margin-right: 12px;
+  padding: 4px 10px;
+}

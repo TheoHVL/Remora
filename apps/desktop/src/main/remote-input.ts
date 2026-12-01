@@ -9,6 +9,7 @@ interface Libnut {
   scrollMouse(x: number, y: number): void;
   keyToggle(key: string, state: 'down' | 'up'): void;
   getScreenSize(): { width: number; height: number };
+  getMousePos(): { x: number; y: number };
 }
 
 /** Loads the native module built for this operating system, or `null` if it is unavailable. */
@@ -23,6 +24,9 @@ function loadLibnut(): Libnut | null {
     return null;
   }
 }
+
+/** REMORA_DEBUG_INPUT=1: logs every event and where it lands, to diagnose offsets. */
+const DEBUG = process.env.REMORA_DEBUG_INPUT === '1';
 
 /**
  * Reproduces the viewer's mouse and keyboard on this computer.
@@ -42,6 +46,7 @@ export class RemoteInput {
   handle(event: InputEvent): void {
     const libnut = this.libnut;
     if (!this.enabled || !libnut) return;
+    if (DEBUG && event.type !== 'mouse-move') console.log('[input]', JSON.stringify(event));
 
     try {
       switch (event.type) {
@@ -103,6 +108,17 @@ export class RemoteInput {
 
   private moveTo(libnut: Libnut, x: number, y: number): void {
     const screen = libnut.getScreenSize();
-    libnut.moveMouse(Math.round(x * (screen.width - 1)), Math.round(y * (screen.height - 1)));
+    const target = {
+      x: Math.round(x * (screen.width - 1)),
+      y: Math.round(y * (screen.height - 1)),
+    };
+    libnut.moveMouse(target.x, target.y);
+    if (DEBUG) {
+      const actual = libnut.getMousePos();
+      console.log(
+        `[input] move ${x.toFixed(3)},${y.toFixed(3)} -> target ${target.x},${target.y}` +
+          ` | actual ${actual.x},${actual.y} | libnut screen ${screen.width}x${screen.height}`,
+      );
+    }
   }
 }

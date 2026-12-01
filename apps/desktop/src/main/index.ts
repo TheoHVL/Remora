@@ -6,6 +6,7 @@ import {
   ipcMain,
   Menu,
   Notification,
+  screen,
   session,
   shell,
 } from 'electron';
@@ -146,6 +147,16 @@ ipcMain.on('remote-input', (event, input: unknown) => {
 });
 
 void app.whenReady().then(() => {
+  if (process.env.REMORA_DEBUG_INPUT === '1') {
+    // Compared with libnut's screen size to detect display scaling issues.
+    const display = screen.getPrimaryDisplay();
+    console.log(
+      '[input] Electron primary display',
+      JSON.stringify(display.bounds),
+      'scale',
+      display.scaleFactor,
+    );
+  }
   // In the packaged app, no menu: its shortcuts (Ctrl+R reloads, Ctrl+W closes...) would
   // otherwise be triggered by the viewer's keyboard instead of being sent to the host.
   if (app.isPackaged) Menu.setApplicationMenu(null);
