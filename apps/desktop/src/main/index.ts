@@ -9,11 +9,11 @@ import {
   screen,
   session,
   shell,
+  utilityProcess,
+  type UtilityProcess,
 } from 'electron';
 import { inputEventSchema } from '@remora/shared';
-import { RemoteInput } from './remote-input.js';
-
-const remoteInput = new RemoteInput();
+import type { InputProcessMessage } from './input-process.js';
 
 // Name shown by the system (notifications, task manager) instead of "Electron".
 app.setName('Remora');
@@ -44,7 +44,7 @@ function createWindow(): void {
   mainWindow = window;
   window.on('closed', () => {
     mainWindow = null;
-    remoteInput.setEnabled(false);
+    setRemoteControl(false);
   });
 
   // Avoid a white flash: show the window once its content is ready.
@@ -133,17 +133,45 @@ function isFromMainWindow(event: Electron.IpcMainEvent): boolean {
   return mainWindow !== null && event.sender === mainWindow.webContents;
 }
 
+// ---------- Mouse and keyboard simulation (separate process, see input-process.ts) ----------
+
+let inputProcess: UtilityProcess | null = null;
+/** Remembered so that a restarted input process gets the right state back. */
+let remoteControlEnabled = false;
+
+function sendToInputProcess(message: InputProcessMessage): void {
+  if (!inputProcess) {
+    inputProcess = utilityProcess.fork(join(import.meta.dirname, 'input-process.js'), [], {
+      serviceName: 'Remora input',
+      stdio: 'inherit',
+    });
+    inputProcess.on('exit', () => {
+      inputProcess = null; // started again on the next message if it crashed
+    });
+    if (message.kind !== 'enable') {
+      inputProcess.postMessage({ kind: 'enable', enabled: remoteControlEnabled });
+    }
+  }
+  inputProcess.postMessage(message);
+}
+
+function setRemoteControl(enabled: boolean): void {
+  remoteControlEnabled = enabled;
+  // No need to start the process just to disable it.
+  if (enabled || inputProcess) sendToInputProcess({ kind: 'enable', enabled });
+}
+
 // The host page turns the viewer's control on or off (session start/end, view-only mode).
 ipcMain.on('remote-control', (event, enabled: unknown) => {
   if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
-  remoteInput.setEnabled(enabled);
+  setRemoteControl(enabled);
 });
 
 // One mouse or keyboard event from the viewer: validated again here, the last line of defence.
 ipcMain.on('remote-input', (event, input: unknown) => {
-  if (!isFromMainWindow(event)) return;
+  if (!isFromMainWindow(event) || !remoteControlEnabled) return;
   const result = inputEventSchema.safeParse(input);
-  if (result.success) remoteInput.handle(result.data);
+  if (result.success) sendToInputProcess({ kind: 'input', event: result.data });
 });
 
 void app.whenReady().then(() => {
