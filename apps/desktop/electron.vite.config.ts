@@ -7,7 +7,11 @@ const sharedAlias = {
 };
 
 export default defineConfig({
-  main: {},
+  main: {
+    // `shared` is bundled into the main process (input validation), not loaded at runtime.
+    resolve: { alias: sharedAlias },
+    build: { externalizeDeps: { exclude: ['@remora/shared'] } },
+  },
   preload: {
     build: {
       rolldownOptions: {

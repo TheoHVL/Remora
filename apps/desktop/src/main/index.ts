@@ -4,10 +4,15 @@ import {
   BrowserWindow,
   desktopCapturer,
   ipcMain,
+  Menu,
   Notification,
   session,
   shell,
 } from 'electron';
+import { inputEventSchema } from '@remora/shared';
+import { RemoteInput } from './remote-input.js';
+
+const remoteInput = new RemoteInput();
 
 /** The app's only window (null until created, or after it was closed). */
 let mainWindow: BrowserWindow | null = null;
@@ -33,6 +38,7 @@ function createWindow(): void {
   mainWindow = window;
   window.on('closed', () => {
     mainWindow = null;
+    remoteInput.setEnabled(false);
   });
 
   // Avoid a white flash: show the window once its content is ready.
@@ -116,7 +122,29 @@ ipcMain.on('clear-attention', (event) => {
   requestNotification = null;
 });
 
+/** Messages that act on this computer are only accepted from our own window. */
+function isFromMainWindow(event: Electron.IpcMainEvent): boolean {
+  return mainWindow !== null && event.sender === mainWindow.webContents;
+}
+
+// The host page turns the viewer's control on or off (session start/end, view-only mode).
+ipcMain.on('remote-control', (event, enabled: unknown) => {
+  if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
+  remoteInput.setEnabled(enabled);
+});
+
+// One mouse or keyboard event from the viewer: validated again here, the last line of defence.
+ipcMain.on('remote-input', (event, input: unknown) => {
+  if (!isFromMainWindow(event)) return;
+  const result = inputEventSchema.safeParse(input);
+  if (result.success) remoteInput.handle(result.data);
+});
+
 void app.whenReady().then(() => {
+  // In the packaged app, no menu: its shortcuts (Ctrl+R reloads, Ctrl+W closes...) would
+  // otherwise be triggered by the viewer's keyboard instead of being sent to the host.
+  if (app.isPackaged) Menu.setApplicationMenu(null);
+
   // The page asks for the screen with getDisplayMedia(): share the primary screen.
   // (On Linux with Wayland, the system shows its own screen picker first.)
   session.defaultSession.setDisplayMediaRequestHandler(

@@ -13,6 +13,10 @@ export interface PeerCallbacks {
   onRemoteStream?(stream: MediaStream): void;
   /** The direct connection could not be established or was lost. */
   onFailed(): void;
+  /** The data channel (mouse, keyboard, session state) is ready. */
+  onChannelOpen?(): void;
+  /** A message arrived on the data channel. Untrusted: it must be validated. */
+  onChannelMessage?(data: unknown): void;
 }
 
 /**
@@ -25,6 +29,7 @@ export class PeerConnection {
   private pendingCandidates: RTCIceCandidateInit[] = [];
   private localStream: MediaStream | null = null;
   private closed = false;
+  private channel: RTCDataChannel | null = null;
 
   constructor(private readonly callbacks: PeerCallbacks) {
     this.connection.addEventListener('icecandidate', (event) => {
@@ -44,6 +49,11 @@ export class PeerConnection {
     this.connection.addEventListener('track', (event) => {
       const stream = event.streams[0];
       if (stream) callbacks.onRemoteStream?.(stream);
+    });
+
+    // Viewer side: the data channel is created by the host.
+    this.connection.addEventListener('datachannel', (event) => {
+      this.setUpChannel(event.channel);
     });
 
     this.connection.addEventListener('connectionstatechange', () => {
@@ -77,6 +87,9 @@ export class PeerConnection {
       });
     }
 
+    // Host side: create the data channel before the offer, so that it is part of it.
+    this.setUpChannel(this.connection.createDataChannel('input', { ordered: true }));
+
     const offer = await this.connection.createOffer();
     await this.connection.setLocalDescription(offer);
     this.sendLocalDescription();
@@ -104,11 +117,26 @@ export class PeerConnection {
     }
   }
 
+  /** Sends a message to the other peer on the data channel (ignored until it is open). */
+  send(message: unknown): void {
+    if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify(message));
+  }
+
   /** Stops the screen capture and closes the connection. */
   close(): void {
     this.closed = true;
     for (const track of this.localStream?.getTracks() ?? []) track.stop();
     this.connection.close();
+  }
+
+  private setUpChannel(channel: RTCDataChannel): void {
+    this.channel = channel;
+    channel.addEventListener('open', () => {
+      this.callbacks.onChannelOpen?.();
+    });
+    channel.addEventListener('message', (event: MessageEvent<unknown>) => {
+      this.callbacks.onChannelMessage?.(event.data);
+    });
   }
 
   private sendLocalDescription(): void {

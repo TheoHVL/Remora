@@ -41,6 +41,8 @@ const en = {
   'session.hostBanner': 'Your screen is shared with {name}',
   'session.choosingScreen': 'Choose the screen to share in the system window…',
   'session.end': 'End session',
+  'control.allowed': '🖱️ Control allowed',
+  'control.viewOnly': '👁️ View only',
 };
 
 /** Every language must define exactly the same keys as English (checked by TypeScript). */
@@ -87,6 +89,8 @@ const fr: Record<keyof typeof en, string> = {
   'session.hostBanner': 'Votre écran est partagé avec {name}',
   'session.choosingScreen': "Choisissez l'écran à partager dans la fenêtre du système…",
   'session.end': 'Terminer la session',
+  'control.allowed': '🖱️ Contrôle autorisé',
+  'control.viewOnly': '👁️ Affichage seul',
 };
 
 export type TranslationKey = keyof typeof en;
