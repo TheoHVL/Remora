@@ -1,7 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { RemoraApi } from './api.js';
 
-/** The only bridge between the page and the system.  */
+/** Direct channel to the input process (see main/input-process.ts), set by the main process. */
+let inputChannel: MessagePort | null = null;
+ipcRenderer.on('input-channel', (event) => {
+  inputChannel?.close();
+  inputChannel = event.ports[0] ?? null;
+});
+
+/** The only bridge between the page and the system. */
 const api: RemoraApi = {
   requestAttention(notification) {
     ipcRenderer.send('request-attention', notification);
@@ -13,7 +20,8 @@ const api: RemoraApi = {
     ipcRenderer.send('remote-control', enabled);
   },
   sendInput(event) {
-    ipcRenderer.send('remote-input', event);
+    // Not through ipcRenderer: the main process can be paused by Windows (see input-process.ts).
+    inputChannel?.postMessage(event);
   },
 };
 

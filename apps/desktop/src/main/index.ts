@@ -9,10 +9,10 @@ import {
   screen,
   session,
   shell,
+  MessageChannelMain,
   utilityProcess,
   type UtilityProcess,
 } from 'electron';
-import { inputEventSchema } from '@remora/shared';
 import type { InputProcessMessage } from './input-process.js';
 
 // Name shown by the system (notifications, task manager) instead of "Electron".
@@ -45,6 +45,11 @@ function createWindow(): void {
   window.on('closed', () => {
     mainWindow = null;
     setRemoteControl(false);
+  });
+
+  // Every (re)load of the page gets a fresh direct channel to the input process.
+  window.webContents.on('did-finish-load', () => {
+    connectInputChannel(window);
   });
 
   // Avoid a white flash: show the window once its content is ready.
@@ -139,39 +144,40 @@ let inputProcess: UtilityProcess | null = null;
 /** Remembered so that a restarted input process gets the right state back. */
 let remoteControlEnabled = false;
 
-function sendToInputProcess(message: InputProcessMessage): void {
-  if (!inputProcess) {
-    inputProcess = utilityProcess.fork(join(import.meta.dirname, 'input-process.js'), [], {
-      serviceName: 'Remora input',
-      stdio: 'inherit',
-    });
-    inputProcess.on('exit', () => {
-      inputProcess = null; // started again on the next message if it crashed
-    });
-    if (message.kind !== 'enable') {
-      inputProcess.postMessage({ kind: 'enable', enabled: remoteControlEnabled });
-    }
-  }
-  inputProcess.postMessage(message);
+function startInputProcess(): UtilityProcess {
+  const child = utilityProcess.fork(join(import.meta.dirname, 'input-process.js'), [], {
+    serviceName: 'Remora input',
+    stdio: 'inherit',
+  });
+  child.on('exit', () => {
+    inputProcess = null;
+    // Crashed: start it again and plug it back to the page.
+    if (mainWindow) connectInputChannel(mainWindow);
+  });
+  child.postMessage({
+    kind: 'enable',
+    enabled: remoteControlEnabled,
+  } satisfies InputProcessMessage);
+  return child;
+}
+
+/** Plugs a direct channel between the page and the input process (main process not on it). */
+function connectInputChannel(window: BrowserWindow): void {
+  inputProcess ??= startInputProcess();
+  const { port1, port2 } = new MessageChannelMain();
+  inputProcess.postMessage({ kind: 'channel' } satisfies InputProcessMessage, [port2]);
+  window.webContents.postMessage('input-channel', null, [port1]);
 }
 
 function setRemoteControl(enabled: boolean): void {
   remoteControlEnabled = enabled;
-  // No need to start the process just to disable it.
-  if (enabled || inputProcess) sendToInputProcess({ kind: 'enable', enabled });
+  inputProcess?.postMessage({ kind: 'enable', enabled } satisfies InputProcessMessage);
 }
 
 // The host page turns the viewer's control on or off (session start/end, view-only mode).
 ipcMain.on('remote-control', (event, enabled: unknown) => {
   if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
   setRemoteControl(enabled);
-});
-
-// One mouse or keyboard event from the viewer: validated again here, the last line of defence.
-ipcMain.on('remote-input', (event, input: unknown) => {
-  if (!isFromMainWindow(event) || !remoteControlEnabled) return;
-  const result = inputEventSchema.safeParse(input);
-  if (result.success) sendToInputProcess({ kind: 'input', event: result.data });
 });
 
 void app.whenReady().then(() => {
