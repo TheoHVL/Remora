@@ -67,6 +67,14 @@ function createWindow(): void {
     window.show();
   });
 
+  // The page adapts its layout (floating toolbar) to the window's fullscreen state.
+  window.on('enter-full-screen', () => {
+    window.webContents.send('fullscreen-changed', true);
+  });
+  window.on('leave-full-screen', () => {
+    window.webContents.send('fullscreen-changed', false);
+  });
+
   // Stop flashing the taskbar icon once the user has looked at the window.
   window.on('focus', () => {
     window.flashFrame(false);
@@ -147,6 +155,17 @@ ipcMain.on('clear-attention', (event) => {
 function isFromMainWindow(event: Electron.IpcMainEvent): boolean {
   return mainWindow !== null && event.sender === mainWindow.webContents;
 }
+
+// Viewer: fullscreen of the whole window (see RemoraApi.setFullscreen for why not the page's).
+ipcMain.on('set-fullscreen', (event, enabled: unknown) => {
+  if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
+  mainWindow?.setFullScreen(enabled);
+});
+
+ipcMain.on('toggle-fullscreen', (event) => {
+  if (!isFromMainWindow(event) || !mainWindow) return;
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+});
 
 // ---------- Mouse and keyboard simulation (separate process, see input-process.ts) ----------
 

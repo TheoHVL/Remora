@@ -342,23 +342,26 @@ function onAccepted(): void {
 
 /** Viewer: the remote screen fills the whole monitor, the toolbar slides in from the top. */
 function toggleFullscreen(): void {
-  if (document.fullscreenElement) {
-    leaveFullscreen();
-    return;
-  }
-  ui.viewerSession.requestFullscreen().catch((error: unknown) => {
-    console.error('Could not enter fullscreen', error);
-  });
+  // Decided by the main process from the window's real state, never from a copy kept here.
+  window.remora.toggleFullscreen();
+}
+
+/**
+ * Ctrl+Alt+Enter toggles fullscreen and is NOT sent to the remote device (the same shortcut
+ * as in VMware). Listened to on `document` in the capture phase: it runs before the remote
+ * screen's own listener, which then never sees the key.
+ */
+function isFullscreenShortcut(event: KeyboardEvent): boolean {
+  return role === 'viewer' && event.ctrlKey && event.altKey && event.key === 'Enter';
 }
 
 function leaveFullscreen(): void {
-  if (!document.fullscreenElement) return;
-  document.exitFullscreen().catch(() => undefined);
+  window.remora.setFullscreen(false); // does nothing if the window is not in fullscreen
 }
 
 /** Called after every change, whatever caused it (button, end of session, system). */
-function onFullscreenChange(): void {
-  const fullscreen = document.fullscreenElement !== null;
+function onFullscreenChange(fullscreen: boolean): void {
+  document.body.classList.toggle('is-fullscreen', fullscreen);
   const label = t(fullscreen ? 'toolbar.exitFullscreen' : 'toolbar.fullscreen');
   ui.fullscreenToggle.title = label;
   ui.fullscreenToggle.setAttribute('aria-label', label);
@@ -464,7 +467,28 @@ ui.fullscreenToggle.addEventListener('click', toggleFullscreen);
 ui.toolbar.addEventListener('click', () => {
   if (role === 'viewer') ui.remoteVideo.focus();
 });
-document.addEventListener('fullscreenchange', onFullscreenChange);
+window.remora.onFullscreenChange(onFullscreenChange);
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (!isFullscreenShortcut(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) toggleFullscreen();
+  },
+  { capture: true },
+);
+// The matching key release must not reach the remote device either.
+document.addEventListener(
+  'keyup',
+  (event) => {
+    if (role === 'viewer' && event.key === 'Enter' && event.ctrlKey && event.altKey) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  { capture: true },
+);
 captureViewerInput(
   ui.remoteVideo,
   (event) => {

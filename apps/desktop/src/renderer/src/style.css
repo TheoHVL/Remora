@@ -427,26 +427,34 @@ body {
 
 /* The fullscreen button shows "enter" or "exit" depending on the current state. */
 .icon-exit,
-.viewer-session:fullscreen .icon-enter {
+.is-fullscreen .icon-enter {
   display: none;
 }
 
-.viewer-session:fullscreen .icon-exit {
+.is-fullscreen .icon-exit {
   display: block;
 }
 
-/* ---------- Fullscreen: the remote screen takes the whole monitor ---------- */
+/*
+ * ---------- Fullscreen: the remote screen takes the whole monitor ----------
+ * `is-fullscreen` is set on <body> while the WINDOW is in fullscreen (see main.ts).
+ */
 
-.viewer-session:fullscreen {
+/* During a session, the app's header disappears too (on the home screen, it stays). */
+.is-fullscreen:has(.viewer-session:not([hidden])) .topbar {
+  display: none;
+}
+
+.is-fullscreen .viewer-session {
+  position: relative;
   height: 100vh;
-  background: #000000;
 }
 
 /*
  * The toolbar floats over the top of the screen, pushed up so that only a 6 px strip stays
  * visible. Hovering that strip slides it down (like AnyDesk or a video player).
  */
-.viewer-session:fullscreen .toolbar {
+.is-fullscreen .toolbar {
   position: absolute;
   top: 0;
   left: 50%;
@@ -462,9 +470,25 @@ body {
   transition: transform 150ms ease;
 }
 
-.viewer-session:fullscreen .toolbar:hover,
+/* Invisible strip along the WHOLE top edge: the toolbar appears wherever the mouse touches it. */
+.toolbar-hotzone {
+  display: none;
+}
+
+.is-fullscreen .toolbar-hotzone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 9;
+  display: block;
+  height: 6px;
+}
+
+.is-fullscreen .toolbar-hotzone:hover + .toolbar,
+.is-fullscreen .toolbar:hover,
 /* Keyboard navigation only (Tab): a mouse click must not keep the toolbar open. */
-.viewer-session:fullscreen .toolbar:has(:focus-visible),
-.viewer-session:fullscreen .toolbar--peek {
+.is-fullscreen .toolbar:has(:focus-visible),
+.is-fullscreen .toolbar--peek {
   transform: translate(-50%, 0);
 }

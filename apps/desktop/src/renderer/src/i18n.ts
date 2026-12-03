@@ -47,8 +47,8 @@ const en = {
   'control.viewOnly': '👁️ View only',
 
   'toolbar.stats': 'Connection diagnostics',
-  'toolbar.fullscreen': 'Full screen',
-  'toolbar.exitFullscreen': 'Exit full screen',
+  'toolbar.fullscreen': 'Full screen (Ctrl+Alt+Enter)',
+  'toolbar.exitFullscreen': 'Exit full screen (Ctrl+Alt+Enter)',
 };
 
 /** Every language must define exactly the same keys as English (checked by TypeScript). */
@@ -101,8 +101,8 @@ const fr: Record<keyof typeof en, string> = {
   'control.viewOnly': '👁️ Affichage seul',
 
   'toolbar.stats': 'Diagnostic de la connexion',
-  'toolbar.fullscreen': 'Plein écran',
-  'toolbar.exitFullscreen': 'Quitter le plein écran',
+  'toolbar.fullscreen': 'Plein écran (Ctrl+Alt+Entrée)',
+  'toolbar.exitFullscreen': 'Quitter le plein écran (Ctrl+Alt+Entrée)',
 };
 
 export type TranslationKey = keyof typeof en;

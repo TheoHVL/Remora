@@ -13,4 +13,13 @@ export interface RemoraApi {
   setRemoteControl(enabled: boolean): void;
   /** Host side: reproduces one mouse or keyboard event received from the viewer. */
   sendInput(event: InputEvent): void;
+  /**
+   * Puts the WINDOW in fullscreen (like F11), not just the page: the page's fullscreen is
+   * always left with Escape, a key the viewer must be able to send to the remote computer.
+   */
+  setFullscreen(enabled: boolean): void;
+  /** Enters or leaves fullscreen, decided from the window's real state. */
+  toggleFullscreen(): void;
+  /** Called whenever the window enters or leaves fullscreen, whatever the cause. */
+  onFullscreenChange(listener: (fullscreen: boolean) => void): void;
 }
