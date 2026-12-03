@@ -22,6 +22,8 @@ const en = {
   'viewer.waitingScreen': 'Waiting for the remote screen…',
   'viewer.screenUnavailable': 'The remote screen could not be shared. The session was ended.',
   'viewer.disconnect': 'Disconnect',
+  'viewer.showPassword': 'Show password',
+  'viewer.hidePassword': 'Hide password',
 
   'reject.unknown-device': 'No device with this ID is online.',
   'reject.wrong-password': 'Wrong password.',
@@ -74,6 +76,8 @@ const fr: Record<keyof typeof en, string> = {
   'viewer.waitingScreen': "En attente de l'écran distant…",
   'viewer.screenUnavailable': "L'écran distant n'a pas pu être partagé. La session a été fermée.",
   'viewer.disconnect': 'Déconnecter',
+  'viewer.showPassword': 'Afficher le mot de passe',
+  'viewer.hidePassword': 'Masquer le mot de passe',
 
   'reject.unknown-device': 'Aucun poste en ligne avec cet ID.',
   'reject.wrong-password': 'Mot de passe incorrect.',

@@ -58,14 +58,33 @@
           />
 
           <label for="target-password" data-i18n="viewer.passwordLabel"></label>
-          <input
-            id="target-password"
-            class="input"
-            type="password"
-            autocomplete="off"
-            maxlength="64"
-            required
-          />
+          <div class="input-group">
+            <input
+              id="target-password"
+              class="input"
+              type="password"
+              autocomplete="off"
+              maxlength="64"
+              required
+            />
+            <button
+              id="password-visibility"
+              type="button"
+              class="icon-button input-group-button"
+              aria-pressed="false"
+              aria-controls="target-password"
+            >
+              <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1" />
+                <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+              </svg>
+            </button>
+          </div>
 
           <label for="viewer-name" data-i18n="viewer.nameLabel"></label>
           <input id="viewer-name" class="input" autocomplete="off" maxlength="64" required />

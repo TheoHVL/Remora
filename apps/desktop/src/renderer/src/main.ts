@@ -38,6 +38,7 @@ const ui = {
   connectForm: element('connect-form', HTMLFormElement),
   targetId: element('target-id', HTMLInputElement),
   targetPassword: element('target-password', HTMLInputElement),
+  passwordVisibility: element('password-visibility', HTMLButtonElement),
   viewerName: element('viewer-name', HTMLInputElement),
   connectButton: element('connect-button', HTMLButtonElement),
   cancelButton: element('cancel-button', HTMLButtonElement),
@@ -259,6 +260,16 @@ function setWaiting(waiting: boolean): void {
   ui.connectButton.disabled = waiting;
   ui.cancelButton.hidden = !waiting;
   for (const input of [ui.targetId, ui.targetPassword, ui.viewerName]) input.disabled = waiting;
+  ui.passwordVisibility.disabled = waiting;
+}
+
+/** Viewer: shows or hides the password typed in the form (to check for a typo). */
+function setPasswordVisible(visible: boolean): void {
+  ui.targetPassword.type = visible ? 'text' : 'password';
+  ui.passwordVisibility.setAttribute('aria-pressed', String(visible));
+  const label = t(visible ? 'viewer.hidePassword' : 'viewer.showPassword');
+  ui.passwordVisibility.title = label;
+  ui.passwordVisibility.setAttribute('aria-label', label);
 }
 
 function showConnectMessage(text: string): void {
@@ -303,6 +314,7 @@ function onAccepted(): void {
   setWaiting(false);
   showConnectMessage('');
   ui.targetPassword.value = '';
+  setPasswordVisible(false); // never left visible for the next person at this computer
   ui.viewerSessionText.textContent = t('viewer.connected', {
     id: formatDeviceId(normalizeDeviceId(ui.targetId.value)),
   });
@@ -418,10 +430,18 @@ element('brand-logo', HTMLImageElement).src = logoUrl;
 translatePage();
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge
+setPasswordVisible(false);
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);
 ui.cancelButton.addEventListener('click', cancelRequest);
+ui.passwordVisibility.addEventListener('click', () => {
+  setPasswordVisible(ui.targetPassword.type === 'password');
+  // Back to the field, with the cursor at the end, to go on typing.
+  ui.targetPassword.focus();
+  const end = ui.targetPassword.value.length;
+  ui.targetPassword.setSelectionRange(end, end);
+});
 element('consent-accept', HTMLElement).addEventListener('click', () => {
   answerConsent(true);
 });
