@@ -23,6 +23,17 @@ const api: RemoraApi = {
     // Not through ipcRenderer: the main process can be paused by Windows (see input-process.ts).
     inputChannel?.postMessage(event);
   },
+  setFullscreen(enabled) {
+    ipcRenderer.send('set-fullscreen', enabled);
+  },
+  toggleFullscreen() {
+    ipcRenderer.send('toggle-fullscreen');
+  },
+  onFullscreenChange(listener) {
+    ipcRenderer.on('fullscreen-changed', (_event, fullscreen: unknown) => {
+      if (typeof fullscreen === 'boolean') listener(fullscreen);
+    });
+  },
 };
 
 contextBridge.exposeInMainWorld('remora', api);
