@@ -224,6 +224,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   padding: 8px 16px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
@@ -292,8 +293,8 @@ body {
 }
 
 .badge {
-  margin-left: auto;
-  margin-right: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--border);
@@ -323,7 +324,103 @@ body {
   pointer-events: none;
 }
 
-#stats-toggle {
-  margin-right: 12px;
-  padding: 4px 10px;
+.toolbar-info,
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toolbar-title {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Square button that only shows an icon (its name is in `title` and `aria-label`). */
+.icon-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--border);
+}
+
+.icon-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.icon-button:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The fullscreen button shows "enter" or "exit" depending on the current state. */
+.icon-exit,
+.viewer-session:fullscreen .icon-enter {
+  display: none;
+}
+
+.viewer-session:fullscreen .icon-exit {
+  display: block;
+}
+
+/* ---------- Fullscreen: the remote screen takes the whole monitor ---------- */
+
+.viewer-session:fullscreen {
+  height: 100vh;
+  background: #000000;
+}
+
+/*
+ * The toolbar floats over the top of the screen, pushed up so that only a 6 px strip stays
+ * visible. Hovering that strip slides it down (like AnyDesk or a video player).
+ */
+.viewer-session:fullscreen .toolbar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 10;
+  /* As wide as its content: without this, it would be squeezed into the right half. */
+  width: max-content;
+  max-width: calc(100% - 32px);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  transform: translate(-50%, calc(-100% + 6px));
+  transition: transform 150ms ease;
+}
+
+.viewer-session:fullscreen .toolbar:hover,
+/* Keyboard navigation only (Tab): a mouse click must not keep the toolbar open. */
+.viewer-session:fullscreen .toolbar:has(:focus-visible),
+.viewer-session:fullscreen .toolbar--peek {
+  transform: translate(-50%, 0);
 }

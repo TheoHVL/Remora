@@ -92,15 +92,34 @@
 
     <!-- Viewer side once the host has accepted -->
     <section id="viewer-session" class="viewer-session" hidden>
-      <div class="toolbar">
-        <span id="viewer-session-text"></span>
-        <span id="control-badge" class="badge"></span>
-        <button id="stats-toggle" class="button button--secondary" title="Diagnostics">📊</button>
-        <button
-          id="viewer-end"
-          class="button button--danger"
-          data-i18n="viewer.disconnect"
-        ></button>
+      <div id="viewer-toolbar" class="toolbar">
+        <div class="toolbar-info">
+          <span id="viewer-session-text" class="toolbar-title"></span>
+          <span id="control-badge" class="badge"></span>
+        </div>
+        <div class="toolbar-actions">
+          <button
+            id="stats-toggle"
+            class="icon-button"
+            aria-pressed="false"
+            data-i18n-title="toolbar.stats"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5" /></svg>
+          </button>
+          <button id="fullscreen-toggle" class="icon-button" data-i18n-title="toolbar.fullscreen">
+            <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+            </svg>
+            <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />
+            </svg>
+          </button>
+          <button
+            id="viewer-end"
+            class="button button--danger"
+            data-i18n="viewer.disconnect"
+          ></button>
+        </div>
       </div>
       <div class="screen">
         <video
