@@ -114,16 +114,22 @@ Objectif : première version fonctionnelle de la prise en main, sur réseau loca
 - 🟥 Serveur de signalisation : ID, mise en relation, relais SDP/ICE, limite de tentatives + tests
 - 🟥 Electron : structure main / preload / renderer, `contextIsolation`, CSP
 - 🟥 Capture d'écran + flux vidéo WebRTC
-- 🟥 Canal de données : souris (coordonnées normalisées) et clavier (`KeyboardEvent.code`)
+- 🟥 Canal de données : souris (coordonnées normalisées) et clavier (caractères, indépendants de la disposition du clavier)
+- 🟥 Simulation de la souris et du clavier dans un **processus dédié sans fenêtre**, relié directement à la page (évite un interblocage sous Windows)
 - 🟥 Sécurité de base : mot de passe aléatoire à usage unique vérifié par l'hôte, **fenêtre de consentement** (compte à rebours, refus par défaut), **bandeau** de session, relâcher les touches en fin de session
 - 🟧 **Mode affichage seul / contrôle**, choisi par l'hôte et modifiable pendant la session (les commandes sont filtrées sur le poste contrôlé)
 - 🟧 Notification système à chaque demande de connexion
 - 🟧 Gestion des erreurs et reconnexion automatique au serveur
+- 🟧 Outils de diagnostic : panneau de statistiques (images/s, délai, pertes) et journal des commandes reçues
 - 🟧 Écran d'accueil propre (UI)
 - 🟧 Interface disponible en français et en anglais (i18n)
-- 🟧 Passe de design : identité visuelle (logo, icône de l'appli, couleurs), barre d'outils du technicien, plein écran
+- 🟧 Passe de design :
+  - identité visuelle : logo (silhouette effilée du rémora), icône de l'appli, palette bleu océan / vert d'eau
+  - barre d'outils du technicien, **mode plein écran**
+  - choix de la langue et du thème (clair / sombre / système)
+  - bouton 👁️ pour afficher le mot de passe en cours de saisie
 
-**Livrable :** une démo en local, deux fenêtres sur un même PC ou deux PC du même réseau.
+**Livrable :** une démo entre deux PC du même réseau. ✅ Validé entre Ubuntu et Windows 10, dans les deux sens.
 
 ---
 
@@ -136,7 +142,9 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 - 🟥 **coturn** avec **identifiants TURN temporaires** (générés par le serveur, valables quelques minutes, jamais écrits dans l'appli)
 - 🟥 Docker Compose pour tout lancer
 - 🟥 Configuration de l'appli (URL du serveur) sans valeur codée en dur
-- 🟧 Indicateur de qualité dans l'appli : connexion directe ou relayée, ping, images/s
+- 🟧 Indicateur de qualité dans l'appli : connexion directe ou relayée, ping, images/s (base posée par le panneau de diagnostic)
+- 🟧 Mesurer et réduire le délai d'affichage au démarrage de la vidéo (~10 s observées sur un PC lent)
+- 🟨 Message clair si le port du serveur est déjà utilisé
 - 🟨 Déploiement automatique du serveur depuis GitHub Actions
 
 **Livrable :** prise en main fonctionnelle entre deux réseaux différents.
@@ -150,6 +158,7 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 - 🟥 Base SQLite : tables `users`, `devices`, `sessions_log`
 - 🟥 API : connexion technicien (argon2id + JWT), création de comptes par un admin
 - 🟥 Seul un **technicien connecté** peut lancer une demande de connexion
+- 🟥 **Déconnexion d'urgence** côté hôte : raccourci clavier global qui coupe la session immédiatement, même si le technicien a la souris
 - 🟥 Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
 - 🟥 **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
 - 🟥 **Journal des sessions** : qui, quel poste, début, fin, durée
@@ -164,7 +173,10 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 - 🟧 **Presse-papiers partagé** (texte), activable ou désactivable pendant la session
 - 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale
 - 🟧 **Chat** texte pendant la session
-- 🟨 Ctrl+Alt+Suppr / raccourcis spéciaux, réglage de qualité vidéo
+- 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : capture du clavier en plein écran et boutons dédiés dans la barre d'outils
+- 🟧 **Son** de l'ordinateur distant (Windows, macOS) avec réglage du volume côté technicien
+- 🟧 Masquer le curseur distant et n'afficher que le curseur local (latence perçue plus faible)
+- 🟨 Ctrl+Alt+Suppr (nécessite un service Windows), réglage de qualité vidéo
 
 ---
 
@@ -190,6 +202,9 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - 🟥 Démo + guide de déploiement et de maintenance (`docs/deploiement.md`)
 - 🟧 Finitions de l'interface : états vides, messages d'erreur, accessibilité (clavier, contrastes)
 - 🟧 `SECURITY.md` : comment signaler une faille en privé
+- 🟧 **Systèmes supportés** documentés (versions minimales de Windows, macOS et Linux), test sur un Mac récent
+- 🟧 Configuration VS Code partagée (`.vscode/launch.json`, extensions recommandées) et fins de ligne fixées dans Git (`.gitattributes`)
+- 🟨 Tester une chaîne de connexions (PC 1 → PC 2 → PC 3)
 - 🟧 Tag de version `v1.0.0` + _release_ GitHub avec les installateurs
 
 > Note : les installateurs **non signés** affichent un avertissement (SmartScreen sous Windows, Gatekeeper sous macOS). La signature de code (payante) est hors périmètre de la v1 : la limite est documentée.
@@ -231,6 +246,7 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 | Wayland (Linux) bloque la capture et la simulation des entrées                              | Linux limité                    | Cibler X11, documenter la limite                                   |
 | Wayland impose le choix de l'écran à chaque session                                         | Pas d'accès sans surveillance   | Accès sans surveillance limité à Windows, macOS et X11             |
 | Permissions macOS (Accessibilité, Enregistrement de l'écran)                                | Appli « muette » sur Mac        | Écran d'aide qui guide l'utilisateur                               |
+| Anciennes versions de macOS (Node.js et Electron récents refusent de démarrer)              | Mac anciens non supportés       | Documenter les versions minimales, tester sur un Mac récent        |
 | Écrans UAC / appli lancée en admin (Windows)                                                | Impossible de cliquer dessus    | Documenter. Un service Windows est hors périmètre.                 |
 | TypeScript 7 pas encore supporté par typescript-eslint                                      | Outils de qualité inutilisables | Rester sur TypeScript 6 et migrer quand l'écosystème suivra        |
 | Offre d'hébergement gratuit indisponible (DigitalOcean a quitté le Student Pack)            | Pas de démo par Internet        | Oracle Cloud Always Free, compte créé avant la phase 2             |
@@ -263,13 +279,13 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 
 ## 9. Suivi
 
-| Phase                      | Statut                                                 |
-| -------------------------- | ------------------------------------------------------ |
-| Prototype JS (exploration) | ✅ fait, sert de référence                             |
-| 0 · Fondations             | ✅ terminée le 26 nov.                                 |
-| 1 · Cœur                   | 🔄 en cours : reste la souris, le clavier et le design |
-| 2 · Internet               | ⏳                                                     |
-| 3 · Comptes                | ⏳                                                     |
-| 4 · Confort                | ⏳                                                     |
-| 5 · Sans surveillance      | ⏳                                                     |
-| 6 · Livraison              | ⏳                                                     |
+| Phase                      | Statut                                             |
+| -------------------------- | -------------------------------------------------- |
+| Prototype JS (exploration) | ✅ fait, sert de référence                         |
+| 0 · Fondations             | ✅ terminée le 26 nov.                             |
+| 1 · Cœur                   | ✅ terminée le 1er déc. (passe de design en cours) |
+| 2 · Internet               | ⏳                                                 |
+| 3 · Comptes                | ⏳                                                 |
+| 4 · Confort                | ⏳                                                 |
+| 5 · Sans surveillance      | ⏳                                                 |
+| 6 · Livraison              | ⏳                                                 |
