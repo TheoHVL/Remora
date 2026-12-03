@@ -14,6 +14,15 @@ import {
   type UtilityProcess,
 } from 'electron';
 import type { InputProcessMessage } from './input-process.js';
+// `?asset`: electron-vite copies the file next to the built app and gives its path.
+import iconIco from '../../resources/icon.ico?asset';
+import iconPng from '../../resources/icon.png?asset';
+
+/**
+ * Windows downscales the icon itself (title bar, taskbar): a .ico holds one hand-tuned image
+ * per size (16, 24, 32, 48, 256 px), so the small ones stay readable.
+ */
+const appIcon = process.platform === 'win32' ? iconIco : iconPng;
 
 // Name shown by the system (notifications, task manager) instead of "Electron".
 app.setName('Remora');
@@ -30,6 +39,7 @@ function createWindow(): void {
     minWidth: 720,
     minHeight: 520,
     title: 'Remora',
+    icon: appIcon, // window and taskbar icon (Windows, Linux)
     show: false,
     autoHideMenuBar: true,
     webPreferences: {

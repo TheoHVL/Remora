@@ -13,6 +13,7 @@ import { PeerConnection } from './peer-connection.js';
 import { formatStats, summarizeStats, type StatEntry } from './connection-stats.js';
 import { SignalingClient } from './signaling-client.js';
 import { captureViewerInput } from './viewer-input.js';
+import logoUrl from '../../../resources/logo.svg';
 
 /** Server address, configurable at build time with the VITE_SIGNALING_URL variable. */
 const SIGNALING_URL: string =
@@ -371,6 +372,7 @@ const signaling = new SignalingClient(SIGNALING_URL, {
   onMessage: onServerMessage,
 });
 
+element('brand-logo', HTMLImageElement).src = logoUrl;
 translatePage();
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge

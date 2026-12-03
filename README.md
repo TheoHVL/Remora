@@ -1,4 +1,8 @@
-# 🐟 Remora
+<p align="center">
+  <img src="apps/desktop/resources/logo.svg" alt="" width="320" />
+</p>
+
+# Remora
 
 [![CI](https://github.com/TheoHVL/Remora/actions/workflows/ci.yml/badge.svg)](https://github.com/TheoHVL/Remora/actions/workflows/ci.yml)
 
