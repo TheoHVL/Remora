@@ -1,7 +1,7 @@
 # Roadmap : Remora
 
 > **Remora** : s'accroche à n'importe quel ordinateur, où qu'il soit, pour l'aider à distance.
-> Développement : du 24 novembre au 18 décembre 2026, soit environ 4 semaines
+> Développement : du 24 novembre au 18 décembre 2026, soit environ 4 semaines (hors mercredis)
 > Auteur : [TheoHVL](https://github.com/TheoHVL)
 
 ---
@@ -30,7 +30,7 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 | Organisation du code       | **Monorepo** (npm workspaces)          | Client, serveur et types partagés dans un seul repo       |
 | Appli de bureau            | **Electron** + electron-vite           | Multi-OS, WebRTC intégré, même langage que le serveur     |
 | Vidéo + données temps réel | **WebRTC**                             | Vidéo compressée, chiffrement DTLS, passage du NAT (ICE)  |
-| Souris / clavier           | **nut.js** (`@nut-tree-fork/nut-js`)   | Simulation des entrées sur les 3 OS                       |
+| Souris / clavier           | **libnut** (`@nut-tree-fork/libnut-*`) | Simulation des entrées sur les 3 OS, sans dépendances     |
 | Serveur                    | **Node.js + Fastify + ws**             | API REST (comptes) + WebSocket (signalisation)            |
 | Base de données            | **SQLite** (better-sqlite3)            | Aucun serveur à installer, adapté aux petits déploiements |
 | Validation des messages    | **zod**                                | Vérification à l'exécution de tout message reçu           |
@@ -47,7 +47,8 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 
 - Le serveur s'installe sur **n'importe quelle VM Linux** avec Docker.
 - Une vraie VM est nécessaire : coturn a besoin de ports **UDP**, que les hébergeurs « PaaS » (Render, etc.) ne fournissent pas.
-- Instance de démonstration : VM **Oracle Cloud Always Free** (gratuite sans limite de durée) et nom de domaine gratuit (offre du GitHub Student Developer Pack, DuckDNS ou équivalent).
+- Instance de démonstration : VM **Azure** (offre Azure for Students : 100 $ de crédit sur 12 mois, sans carte bancaire) et nom de domaine gratuit (DuckDNS ou équivalent).
+- Oracle Cloud Always Free (gratuit sans limite de durée) reste une alternative. Avec Docker Compose, changer d'hébergeur ne demande que quelques minutes.
 
 ---
 
@@ -124,16 +125,16 @@ Objectif : première version fonctionnelle de la prise en main, sur réseau loca
 - 🟧 Écran d'accueil propre (UI)
 - 🟧 Interface disponible en français et en anglais (i18n)
 - 🟧 Passe de design :
-  - identité visuelle : logo (silhouette effilée du rémora), icône de l'appli, palette bleu océan / vert d'eau
-  - barre d'outils du technicien, **mode plein écran**
-  - choix de la langue et du thème (clair / sombre / système)
-  - bouton 👁️ pour afficher le mot de passe en cours de saisie
+  - ✅ identité visuelle : logo (silhouette effilée du rémora), icône de l'appli, palette bleu océan / vert d'eau
+  - ✅ barre d'outils du technicien, **mode plein écran** (plein écran de la fenêtre : la touche Échap reste envoyée au poste distant)
+  - ✅ bouton 👁️ pour afficher le mot de passe en cours de saisie
+  - choix de la langue et du thème (clair / sombre / système), mémorisé entre deux lancements
 
 **Livrable :** une démo entre deux PC du même réseau. ✅ Validé entre Ubuntu et Windows 10, dans les deux sens.
 
 ---
 
-### Phase 2 : Passage sur Internet (7 → 9 déc.)
+### Phase 2 : Passage sur Internet (7 → 8 déc.)
 
 Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi + partage 4G).
 
@@ -151,7 +152,7 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 
 ---
 
-### Phase 3 : Comptes et identité des postes (9 → 11 déc.)
+### Phase 3 : Comptes et identité des postes (10 → 11 déc.)
 
 Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
@@ -160,27 +161,28 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 - 🟥 Seul un **technicien connecté** peut lancer une demande de connexion
 - 🟥 **Déconnexion d'urgence** côté hôte : raccourci clavier global qui coupe la session immédiatement, même si le technicien a la souris
 - 🟥 Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
-- 🟥 **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
+- 🟧 **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
 - 🟥 **Journal des sessions** : qui, quel poste, début, fin, durée
-- 🟧 Page admin simple : liste des techniciens et des sessions
-- 🟨 Double authentification (TOTP) pour les techniciens
+- 🟧 Création des comptes techniciens en ligne de commande sur le serveur (`create-user`)
 
 ---
 
-### Phase 4 : Fonctionnalités de confort (14 → 16 déc.)
+### Phase 4 : Fonctionnalités de confort (14 → 15 déc.)
 
-- 🟧 **Multi-écrans** : liste des écrans, changement à chaud (`replaceTrack`), bonnes coordonnées souris
+Par ordre de priorité :
+
+- 🟧 **Son** de l'ordinateur distant (Windows, macOS) avec réglage du volume côté technicien. Sous Linux, la capture du son système n'est pas disponible : limite documentée.
 - 🟧 **Presse-papiers partagé** (texte), activable ou désactivable pendant la session
 - 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale
-- 🟧 **Chat** texte pendant la session
-- 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : capture du clavier en plein écran et boutons dédiés dans la barre d'outils
-- 🟧 **Son** de l'ordinateur distant (Windows, macOS) avec réglage du volume côté technicien
-- 🟧 Masquer le curseur distant et n'afficher que le curseur local (latence perçue plus faible)
+- 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : boutons dédiés dans la barre d'outils
+- 🟨 Masquer le curseur distant et n'afficher que le curseur local (latence perçue plus faible)
 - 🟨 Ctrl+Alt+Suppr (nécessite un service Windows), réglage de qualité vidéo
 
 ---
 
-### Phase 5 : Accès sans surveillance (16 → 17 déc.) ⚠️ sensible
+### Phase 5 : Accès sans surveillance (reportée après la v1) ⚠️ sensible
+
+> Fonction sensible : elle est reportée après la v1 pour être conçue sans précipitation, une fois les comptes (phase 3) éprouvés.
 
 Objectif : se connecter à un poste sans que personne ne clique sur « Accepter » (serveurs, PC le soir).
 
@@ -195,6 +197,9 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 ---
 
 ### Phase 6 : Finitions et livraison (17 → 18 déc.)
+
+- 17 déc. : installateurs et tests sur les trois systèmes
+- 18 déc. : documentation, démo et livraison
 
 - 🟥 Installateurs Windows / macOS / Linux (electron-builder), construits par la CI sur les 3 OS
 - 🟥 Documentation : `README` (installation, usage), `docs/architecture.md`, `docs/protocole.md`, `docs/securite.md`
@@ -249,7 +254,7 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 | Anciennes versions de macOS (Node.js et Electron récents refusent de démarrer)              | Mac anciens non supportés       | Documenter les versions minimales, tester sur un Mac récent        |
 | Écrans UAC / appli lancée en admin (Windows)                                                | Impossible de cliquer dessus    | Documenter. Un service Windows est hors périmètre.                 |
 | TypeScript 7 pas encore supporté par typescript-eslint                                      | Outils de qualité inutilisables | Rester sur TypeScript 6 et migrer quand l'écosystème suivra        |
-| Offre d'hébergement gratuit indisponible (DigitalOcean a quitté le Student Pack)            | Pas de démo par Internet        | Oracle Cloud Always Free, compte créé avant la phase 2             |
+| Offre d'hébergement gratuit indisponible ou inscription refusée                             | Pas de démo par Internet        | Azure for Students, compte créé avant la phase 2                   |
 | Appli exposée sur Internet = cible d'attaques                                               | Sécurité                        | Comptes obligatoires, limites de tentatives, consentement, journal |
 | Nom du technicien saisi librement (usurpation, faux support)                                | Confiance de la personne aidée  | Nom issu du compte vérifié (phase 3)                               |
 | Le serveur de signalisation pourrait remplacer les clés WebRTC (attaque de l'intermédiaire) | Confidentialité                 | 🟨 Afficher un code de vérification identique sur les deux postes  |
@@ -261,7 +266,8 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - [x] Nom de l'application : **Remora**
 - [x] Licence : **MIT**, repo public
 - [x] TypeScript 6 plutôt que 7 (compatibilité avec typescript-eslint)
-- [x] Hébergement de l'instance de démonstration : Oracle Cloud Always Free
+- [x] Hébergement de l'instance de démonstration : Azure for Students (inscription à Oracle Cloud refusée par son contrôle anti-fraude)
+- [x] Accès sans surveillance, chat, multi-écrans, page admin et double authentification reportés après la v1 (priorité au son, au presse-papiers et aux fichiers)
 - [x] Mode affichage seul / contrôle : décidé par l'hôte, jamais par le technicien
 - [ ] RGPD : le journal des sessions contient des données personnelles. Il faut informer les utilisateurs et définir une durée de conservation.
 - [x] Langues : code et commentaires en anglais, documentation en français, interface en français et en anglais
@@ -269,6 +275,11 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 ---
 
 ## 8. Évolutions possibles après la v1
+
+- **Accès sans surveillance** (voir phase 5).
+- **Chat** texte pendant la session.
+- **Multi-écrans** : liste des écrans, changement à chaud (`replaceTrack`), bonnes coordonnées souris.
+- **Page admin** (liste des techniciens et des sessions) et **double authentification** (TOTP) pour les techniciens.
 
 - **Module « Maintenance »** : analyse du disque du poste aidé (doublons détectés par empreinte SHA-256, fichiers temporaires, caches, gros fichiers), rapport envoyé au technicien, **validation de la liste par la personne aidée** avant toute suppression, passage par la corbeille et journalisation.
 - **Mode jeu / faible latence** : souris relative, son, manette virtuelle. Nécessiterait une capture et un encodage natifs (C/C++).
@@ -284,8 +295,8 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 | Prototype JS (exploration) | ✅ fait, sert de référence                         |
 | 0 · Fondations             | ✅ terminée le 26 nov.                             |
 | 1 · Cœur                   | ✅ terminée le 1er déc. (passe de design en cours) |
-| 2 · Internet               | ⏳                                                 |
-| 3 · Comptes                | ⏳                                                 |
-| 4 · Confort                | ⏳                                                 |
-| 5 · Sans surveillance      | ⏳                                                 |
-| 6 · Livraison              | ⏳                                                 |
+| 2 · Internet               | ⏳ 7 → 8 déc.                                      |
+| 3 · Comptes                | ⏳ 10 → 11 déc.                                    |
+| 4 · Confort                | ⏳ 14 → 15 déc.                                    |
+| 5 · Sans surveillance      | ⏸️ reportée après la v1                            |
+| 6 · Livraison              | ⏳ 17 → 18 déc.                                    |
