@@ -20,6 +20,8 @@ const SIGNALING_URL: string =
   (import.meta.env.VITE_SIGNALING_URL as string | undefined) ?? 'ws://localhost:8080';
 /** Requests the host user does not answer are declined after this delay. */
 const CONSENT_TIMEOUT_SECONDS = 60;
+/** On entering fullscreen, the toolbar stays visible this long so the user knows where it is. */
+const TOOLBAR_PEEK_MS = 2_500;
 
 /** Finds an element of the page and checks its type at runtime. */
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
@@ -54,6 +56,8 @@ const ui = {
   controlBadge: element('control-badge', HTMLElement),
   statsToggle: element('stats-toggle', HTMLButtonElement),
   statsPanel: element('stats-panel', HTMLElement),
+  toolbar: element('viewer-toolbar', HTMLElement),
+  fullscreenToggle: element('fullscreen-toggle', HTMLButtonElement),
 };
 
 /**
@@ -77,6 +81,7 @@ let screenReceived = false;
  * the events itself.
  */
 let controlAllowed = true;
+let toolbarPeekTimer: ReturnType<typeof setTimeout> | undefined;
 
 // ---------- Common ----------
 
@@ -100,6 +105,7 @@ function endSession(notifyPeer: boolean, byUser = false): void {
     showConnectMessage(t('viewer.screenUnavailable'));
   }
   screenReceived = false;
+  leaveFullscreen();
   if (role === 'host') window.remora.setRemoteControl(false);
   setControlAllowed(true);
   peer?.close();
@@ -322,6 +328,42 @@ function onAccepted(): void {
   });
 }
 
+/** Viewer: the remote screen fills the whole monitor, the toolbar slides in from the top. */
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) {
+    leaveFullscreen();
+    return;
+  }
+  ui.viewerSession.requestFullscreen().catch((error: unknown) => {
+    console.error('Could not enter fullscreen', error);
+  });
+}
+
+function leaveFullscreen(): void {
+  if (!document.fullscreenElement) return;
+  document.exitFullscreen().catch(() => undefined);
+}
+
+/** Called after every change, whatever caused it (button, end of session, system). */
+function onFullscreenChange(): void {
+  const fullscreen = document.fullscreenElement !== null;
+  const label = t(fullscreen ? 'toolbar.exitFullscreen' : 'toolbar.fullscreen');
+  ui.fullscreenToggle.title = label;
+  ui.fullscreenToggle.setAttribute('aria-label', label);
+
+  // Shows the toolbar for a moment, then lets it hide at the top edge.
+  clearTimeout(toolbarPeekTimer);
+  ui.toolbar.classList.toggle('toolbar--peek', fullscreen);
+  if (fullscreen) {
+    toolbarPeekTimer = setTimeout(() => {
+      ui.toolbar.classList.remove('toolbar--peek');
+    }, TOOLBAR_PEEK_MS);
+  }
+  // The keyboard goes back to the remote screen (not to the button that was just clicked,
+  // where Space or Enter would toggle fullscreen again).
+  if (role === 'viewer') ui.remoteVideo.focus();
+}
+
 function onRejected(reason: RejectReason): void {
   if (role !== 'waiting') return;
   role = 'idle';
@@ -394,7 +436,15 @@ ui.consent.addEventListener('cancel', (event) => {
 ui.controlToggle.addEventListener('click', toggleControl);
 ui.statsToggle.addEventListener('click', () => {
   ui.statsPanel.hidden = !ui.statsPanel.hidden;
+  ui.statsToggle.setAttribute('aria-pressed', String(!ui.statsPanel.hidden));
 });
+ui.fullscreenToggle.addEventListener('click', toggleFullscreen);
+// After a click on the toolbar, the keyboard goes back to the remote screen: otherwise the
+// next keys would be typed into the button (Space would click it again).
+ui.toolbar.addEventListener('click', () => {
+  if (role === 'viewer') ui.remoteVideo.focus();
+});
+document.addEventListener('fullscreenchange', onFullscreenChange);
 captureViewerInput(
   ui.remoteVideo,
   (event) => {

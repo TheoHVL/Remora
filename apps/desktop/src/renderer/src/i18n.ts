@@ -43,6 +43,10 @@ const en = {
   'session.end': 'End session',
   'control.allowed': '🖱️ Control allowed',
   'control.viewOnly': '👁️ View only',
+
+  'toolbar.stats': 'Connection diagnostics',
+  'toolbar.fullscreen': 'Full screen',
+  'toolbar.exitFullscreen': 'Exit full screen',
 };
 
 /** Every language must define exactly the same keys as English (checked by TypeScript). */
@@ -91,6 +95,10 @@ const fr: Record<keyof typeof en, string> = {
   'session.end': 'Terminer la session',
   'control.allowed': '🖱️ Contrôle autorisé',
   'control.viewOnly': '👁️ Affichage seul',
+
+  'toolbar.stats': 'Diagnostic de la connexion',
+  'toolbar.fullscreen': 'Plein écran',
+  'toolbar.exitFullscreen': 'Quitter le plein écran',
 };
 
 export type TranslationKey = keyof typeof en;
@@ -120,5 +128,13 @@ export function translatePage(): void {
   for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
     const key = element.dataset.i18n;
     if (key && isTranslationKey(key)) element.textContent = t(key);
+  }
+  // Icon-only buttons: the text goes to the tooltip and to screen readers.
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
+    const key = element.dataset.i18nTitle;
+    if (key && isTranslationKey(key)) {
+      element.title = t(key);
+      element.setAttribute('aria-label', t(key));
+    }
   }
 }
