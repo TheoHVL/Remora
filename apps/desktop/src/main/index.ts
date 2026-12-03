@@ -14,6 +14,8 @@ import {
   type UtilityProcess,
 } from 'electron';
 import type { InputProcessMessage } from './input-process.js';
+// `?asset`: electron-vite copies the file next to the built app and gives its path.
+import appIcon from '../../resources/icon.png?asset';
 
 // Name shown by the system (notifications, task manager) instead of "Electron".
 app.setName('Remora');
@@ -30,6 +32,7 @@ function createWindow(): void {
     minWidth: 720,
     minHeight: 520,
     title: 'Remora',
+    icon: appIcon, // window and taskbar icon (Windows, Linux)
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
