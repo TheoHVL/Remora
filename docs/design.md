@@ -11,6 +11,7 @@ Un rémora effilé, tranché par des « lames » qui évoquent la vitesse, avec 
 | `apps/desktop/resources/logo.svg` | Logo horizontal : en-tête de l'application, README, docs |
 | `apps/desktop/resources/icon.svg` | Icône de l'application (source vectorielle)              |
 | `apps/desktop/resources/icon.png` | Icône exportée en 512 × 512 (fenêtre, barre des tâches)  |
+| `apps/desktop/resources/icon.ico` | Icône Windows : une image par taille (16 à 256 px)       |
 
 Règles :
 
@@ -19,7 +20,7 @@ Règles :
 - Ne pas déformer, recolorer, ajouter d'ombre ou de contour.
 - Taille minimale du logo horizontal : **24 px de haut**. En dessous, utiliser l'icône.
 
-L'icône est un carré arrondi en dégradé avec le rémora blanc, incliné vers le haut à droite. Elle existe en trois niveaux de détail, car une icône ne se contente pas de réduire le logo : à 32 px les entailles de la ventouse disparaissent, à 16 px seule la silhouette reste.
+L'icône est un carré arrondi en dégradé avec le rémora blanc, incliné vers le haut à droite. Une icône ne se contente pas de réduire le logo : chaque petite taille est simplifiée. Dans `icon.ico`, à 48 px les entailles de la ventouse disparaissent, et de 32 à 16 px seule la silhouette reste, épaissie pour rester lisible.
 
 Pour réexporter le PNG après une modification du SVG, avec Inkscape par exemple :
 
