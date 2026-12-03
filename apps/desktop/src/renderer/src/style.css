@@ -381,6 +381,50 @@ body {
   stroke-linejoin: round;
 }
 
+/* Text field with a button inside its right edge (e.g. show the password). */
+.input-group {
+  position: relative;
+  display: flex;
+}
+
+.input-group .input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 44px;
+}
+
+.input-group-button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  transform: translateY(-50%);
+}
+
+.input-group-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The eye shows what a click will do: the open eye shows the password, the crossed one hides it. */
+.icon-eye-off,
+.input-group-button[aria-pressed='true'] .icon-eye {
+  display: none;
+}
+
+.input-group-button[aria-pressed='true'] .icon-eye-off {
+  display: block;
+}
+
+/* Pressed state of this button: same look as at rest (the icon already shows the state). */
+.input-group-button[aria-pressed='true'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+
 /* The fullscreen button shows "enter" or "exit" depending on the current state. */
 .icon-exit,
 .viewer-session:fullscreen .icon-enter {
