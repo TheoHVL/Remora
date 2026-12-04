@@ -7,8 +7,16 @@ import {
   type ServerMessage,
 } from '@remora/shared';
 import { buildConnectRequest, decideConnectRequest } from './connect-request.js';
-import { t, translatePage } from './i18n.js';
+import { clearText, setLabel, setLanguage, setText, t, type TranslationKey } from './i18n.js';
 import { generatePassword } from './password.js';
+import {
+  DEFAULT_SETTINGS,
+  isOneOf,
+  LANGUAGE_CHOICES,
+  parseSettings,
+  THEME_CHOICES,
+  type Settings,
+} from './settings.js';
 import { PeerConnection } from './peer-connection.js';
 import { formatStats, summarizeStats, type StatEntry } from './connection-stats.js';
 import { SignalingClient } from './signaling-client.js';
@@ -22,6 +30,8 @@ const SIGNALING_URL: string =
 const CONSENT_TIMEOUT_SECONDS = 60;
 /** On entering fullscreen, the toolbar stays visible this long so the user knows where it is. */
 const TOOLBAR_PEEK_MS = 2_500;
+/** Key of the saved settings in the page's storage (kept by Electron in the user's profile). */
+const SETTINGS_KEY = 'remora.settings';
 
 /** Finds an element of the page and checks its type at runtime. */
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
@@ -59,6 +69,8 @@ const ui = {
   statsPanel: element('stats-panel', HTMLElement),
   toolbar: element('viewer-toolbar', HTMLElement),
   fullscreenToggle: element('fullscreen-toggle', HTMLButtonElement),
+  languageSelect: element('language-select', HTMLSelectElement),
+  themeSelect: element('theme-select', HTMLSelectElement),
 };
 
 /**
@@ -87,7 +99,7 @@ let toolbarPeekTimer: ReturnType<typeof setTimeout> | undefined;
 // ---------- Common ----------
 
 function setOnline(online: boolean): void {
-  ui.status.textContent = t(online ? 'status.online' : 'status.offline');
+  setText(ui.status, online ? 'status.online' : 'status.offline');
   ui.status.classList.toggle('status--online', online);
   ui.status.classList.toggle('status--offline', !online);
   if (!online) ui.deviceId.textContent = '— — —';
@@ -103,7 +115,7 @@ function endSession(notifyPeer: boolean, byUser = false): void {
   if (notifyPeer) signaling.send({ type: 'end-session' });
   // The session ended before any image arrived: tell the viewer why nothing was shown.
   if (role === 'viewer' && !screenReceived && !byUser) {
-    showConnectMessage(t('viewer.screenUnavailable'));
+    showConnectMessage('viewer.screenUnavailable');
   }
   screenReceived = false;
   leaveFullscreen();
@@ -137,7 +149,7 @@ function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-reque
   }
 
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
-  ui.consentText.textContent = t('consent.text', { name: message.viewerName });
+  setText(ui.consentText, 'consent.text', { name: message.viewerName });
   viewerName = message.viewerName;
   ui.consent.showModal();
   window.remora.requestAttention({
@@ -159,7 +171,7 @@ function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-reque
 }
 
 function showCountdown(seconds: number): void {
-  ui.consentCountdown.textContent = t('consent.countdown', { seconds: String(seconds) });
+  setText(ui.consentCountdown, 'consent.countdown', { seconds: String(seconds) });
 }
 
 function closeConsent(): void {
@@ -228,10 +240,10 @@ setInterval(() => {
 /** Updates the mode on screen: toggle button (host) and badge (viewer). */
 function setControlAllowed(allowed: boolean): void {
   controlAllowed = allowed;
-  const label = t(allowed ? 'control.allowed' : 'control.viewOnly');
-  ui.controlToggle.textContent = label;
+  const label = allowed ? 'control.allowed' : 'control.viewOnly';
+  setText(ui.controlToggle, label);
   ui.controlToggle.setAttribute('aria-pressed', String(allowed));
-  ui.controlBadge.textContent = label;
+  setText(ui.controlBadge, label);
   ui.remoteVideo.classList.toggle('screen-video--view-only', !allowed);
 }
 
@@ -248,10 +260,11 @@ function setHostBanner(state: 'pending' | 'sharing'): void {
   ui.hostBanner.classList.toggle('banner--pending', state === 'pending');
   ui.hostBannerIcon.textContent = state === 'pending' ? '🟠' : '🔴';
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
-  ui.hostBannerText.textContent =
-    state === 'pending'
-      ? t('session.choosingScreen')
-      : t('session.hostBanner', { name: viewerName });
+  if (state === 'pending') {
+    setText(ui.hostBannerText, 'session.choosingScreen');
+  } else {
+    setText(ui.hostBannerText, 'session.hostBanner', { name: viewerName });
+  }
 }
 
 // ---------- Viewer side (the technician) ----------
@@ -267,13 +280,11 @@ function setWaiting(waiting: boolean): void {
 function setPasswordVisible(visible: boolean): void {
   ui.targetPassword.type = visible ? 'text' : 'password';
   ui.passwordVisibility.setAttribute('aria-pressed', String(visible));
-  const label = t(visible ? 'viewer.hidePassword' : 'viewer.showPassword');
-  ui.passwordVisibility.title = label;
-  ui.passwordVisibility.setAttribute('aria-label', label);
+  setLabel(ui.passwordVisibility, visible ? 'viewer.hidePassword' : 'viewer.showPassword');
 }
 
-function showConnectMessage(text: string): void {
-  ui.connectMessage.textContent = text;
+function showConnectMessage(key: TranslationKey): void {
+  setText(ui.connectMessage, key);
 }
 
 function onSubmit(event: SubmitEvent): void {
@@ -286,13 +297,13 @@ function onSubmit(event: SubmitEvent): void {
     viewerName: ui.viewerName.value,
   });
   if (!request.ok) {
-    showConnectMessage(t(`viewer.${request.error}`));
+    showConnectMessage(`viewer.${request.error}`);
     return;
   }
 
   role = 'waiting';
   setWaiting(true);
-  showConnectMessage(t('viewer.waiting'));
+  showConnectMessage('viewer.waiting');
   signaling.send(request.message);
 }
 
@@ -301,7 +312,7 @@ function cancelRequest(): void {
   signaling.send({ type: 'cancel-request' });
   role = 'idle';
   setWaiting(false);
-  showConnectMessage('');
+  clearText(ui.connectMessage);
 }
 
 function onAccepted(): void {
@@ -312,10 +323,10 @@ function onAccepted(): void {
   }
   role = 'viewer';
   setWaiting(false);
-  showConnectMessage('');
+  clearText(ui.connectMessage);
   ui.targetPassword.value = '';
   setPasswordVisible(false); // never left visible for the next person at this computer
-  ui.viewerSessionText.textContent = t('viewer.connected', {
+  setText(ui.viewerSessionText, 'viewer.connected', {
     id: formatDeviceId(normalizeDeviceId(ui.targetId.value)),
   });
   ui.home.hidden = true;
@@ -362,9 +373,7 @@ function leaveFullscreen(): void {
 /** Called after every change, whatever caused it (button, end of session, system). */
 function onFullscreenChange(fullscreen: boolean): void {
   document.body.classList.toggle('is-fullscreen', fullscreen);
-  const label = t(fullscreen ? 'toolbar.exitFullscreen' : 'toolbar.fullscreen');
-  ui.fullscreenToggle.title = label;
-  ui.fullscreenToggle.setAttribute('aria-label', label);
+  setLabel(ui.fullscreenToggle, fullscreen ? 'toolbar.exitFullscreen' : 'toolbar.fullscreen');
 
   // Shows the toolbar for a moment, then lets it hide at the top edge.
   clearTimeout(toolbarPeekTimer);
@@ -383,7 +392,45 @@ function onRejected(reason: RejectReason): void {
   if (role !== 'waiting') return;
   role = 'idle';
   setWaiting(false);
-  showConnectMessage(t(`reject.${reason}`));
+  showConnectMessage(`reject.${reason}`);
+}
+
+// ---------- Settings (language and theme) ----------
+
+function loadSettings(): Settings {
+  try {
+    return parseSettings(localStorage.getItem(SETTINGS_KEY));
+  } catch {
+    return { ...DEFAULT_SETTINGS }; // storage unavailable: defaults, the app still works
+  }
+}
+
+function saveSettings(): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (error) {
+    console.error('Could not save the settings', error);
+  }
+}
+
+let settings = loadSettings();
+
+/** Applies the settings right away: no restart needed. */
+function applySettings(): void {
+  setLanguage(settings.language); // translates the whole page again
+  window.remora.setTheme(settings.theme);
+  ui.languageSelect.value = settings.language;
+  ui.themeSelect.value = settings.theme;
+}
+
+function onSettingChange(): void {
+  const language = ui.languageSelect.value;
+  const theme = ui.themeSelect.value;
+  // The values come from our own <select>, but are checked anyway before being saved.
+  if (!isOneOf(LANGUAGE_CHOICES, language) || !isOneOf(THEME_CHOICES, theme)) return;
+  settings = { language, theme };
+  saveSettings();
+  applySettings();
 }
 
 // ---------- Wiring ----------
@@ -430,13 +477,15 @@ const signaling = new SignalingClient(SIGNALING_URL, {
 });
 
 element('brand-logo', HTMLImageElement).src = logoUrl;
-translatePage();
+applySettings(); // also translates the page
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge
 setPasswordVisible(false);
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);
+ui.languageSelect.addEventListener('change', onSettingChange);
+ui.themeSelect.addEventListener('change', onSettingChange);
 ui.cancelButton.addEventListener('click', cancelRequest);
 ui.passwordVisibility.addEventListener('click', () => {
   setPasswordVisible(ui.targetPassword.type === 'password');
