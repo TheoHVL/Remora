@@ -1,0 +1,59 @@
+# Builds the installers: `npm run dist` (see package.json). Each operating system builds its own
+# (Windows -> .exe, Linux -> .deb + .AppImage, macOS -> .dmg): native modules can't be cross-built.
+appId: com.theohvl.remora
+productName: Remora
+# Installer file names: Remora-0.0.0-x64.exe, Remora-0.0.0-amd64.deb...
+artifactName: ${productName}-${version}-${arch}.${ext}
+# The workspace's npm name (@remora/desktop) is not a valid system package name.
+extraMetadata:
+  name: remora
+copyright: Copyright © 2026 TheoHVL
+
+directories:
+  output: release
+  buildResources: resources
+
+# Only the built app goes into the installer (sources, tests and configs stay out).
+files:
+  - out/**/*
+  - package.json
+  - '!out/.types/**'
+
+# Native modules (.node) can't be loaded from inside the app's archive (asar): keep them outside.
+asarUnpack:
+  - '**/*.node'
+
+# libnut ships ready-built: nothing to recompile for Electron.
+npmRebuild: false
+
+win:
+  target: nsis
+  icon: resources/icon.ico
+  # Only this system's libnut goes into the installer.
+  files:
+    - '!node_modules/@nut-tree-fork/libnut-{linux,darwin}/**'
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  shortcutName: Remora
+
+linux:
+  target: [deb, AppImage]
+  icon: resources/icon.png
+  category: Network
+  synopsis: Remote desktop support over the Internet
+  maintainer: TheoHVL (https://github.com/TheoHVL)
+  executableName: remora
+  # The windows are linked to the remora.desktop shortcut: the dock shows Remora's icon.
+  syncDesktopName: true
+  files:
+    - '!node_modules/@nut-tree-fork/libnut-{win32,darwin}/**'
+
+mac:
+  target: dmg
+  icon: resources/icon.png
+  category: public.app-category.utilities
+  files:
+    - '!node_modules/@nut-tree-fork/libnut-{win32,linux}/**'

@@ -12,23 +12,52 @@ Remora est une application de **prise en main à distance** multiplateforme (Win
 
 > 🚧 **Projet en cours de développement** : voir la [roadmap](ROADMAP.md).
 
-## Fonctionnalités prévues
+## Fonctionnalités
 
-- Partage d'écran et contrôle à distance (souris, clavier)
-- Connexion par ID et mot de passe, avec **accord explicite** de la personne aidée
-- Fonctionne par Internet (WebRTC + relais TURN)
+Disponibles :
+
+- Partage d'écran et contrôle à distance (souris, clavier), mode **affichage seul** choisi par la personne aidée
+- Connexion par ID et mot de passe à usage unique, avec **accord explicite** de la personne aidée
+- Plein écran, interface en français et en anglais, thème clair ou sombre
+
+Prévues pour la v1 :
+
+- Fonctionnement par Internet (WebRTC + relais TURN)
 - Comptes techniciens et journal des sessions
-- Multi-écrans, presse-papiers partagé, transfert de fichiers, chat
-- Accès sans surveillance (optionnel)
+- Son, presse-papiers partagé, transfert de fichiers
+
+Après la v1 : accès sans surveillance, multi-écrans, chat.
 
 ## Stack technique
 
 | Partie                | Technologies                                      |
 | --------------------- | ------------------------------------------------- |
-| Application de bureau | Electron, TypeScript, WebRTC, nut.js              |
+| Application de bureau | Electron, TypeScript, WebRTC, libnut              |
 | Serveur               | Node.js, TypeScript, Fastify, WebSocket, SQLite   |
 | Infrastructure        | Docker Compose, Caddy (HTTPS), coturn (STUN/TURN) |
 | Qualité               | Vitest, ESLint, Prettier, GitHub Actions          |
+
+## Développement
+
+Prérequis : Node.js 22 ou plus récent.
+
+```bash
+npm install            # dépendances de tout le monorepo
+npm run dev:server     # serveur de signalisation (port 8080)
+npm run dev:desktop    # application de bureau, en mode développement
+npm test               # tests unitaires et d'intégration
+```
+
+### Installateurs
+
+```bash
+npm run dist:desktop   # installateur du système courant, dans apps/desktop/release/
+```
+
+- Windows : `.exe` (NSIS) · Linux : `.deb` et `.AppImage` · macOS : `.dmg`
+- Chaque système construit son propre installateur (le module natif libnut ne se compile pas d'un système à l'autre).
+- Le workflow GitHub Actions **Installers** les construit sur les trois systèmes : lancement manuel depuis l'onglet _Actions_, ou automatique à chaque tag `v*`.
+- Les installateurs ne sont pas signés : Windows (SmartScreen) et macOS (Gatekeeper) affichent un avertissement au premier lancement.
 
 ## Licence
 

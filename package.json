@@ -32,7 +32,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "dev:server": "npm run build && npm start -w @remora/server",
-    "dev:desktop": "npm run dev -w @remora/desktop"
+    "dev:desktop": "npm run dev -w @remora/desktop",
+    "dist:desktop": "npm run dist -w @remora/desktop"
   },
   "type": "module"
 }
