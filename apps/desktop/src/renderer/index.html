@@ -21,8 +21,39 @@
 
     <header class="topbar">
       <h1 class="brand"><img id="brand-logo" class="brand-logo" alt="" />Remora</h1>
-      <span id="status" class="status status--offline" data-i18n="status.offline"></span>
+      <div class="topbar-actions">
+        <span id="status" class="status status--offline" data-i18n="status.offline"></span>
+        <button
+          id="settings-button"
+          class="icon-button"
+          popovertarget="settings-panel"
+          data-i18n-title="settings.title"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+            <circle cx="15" cy="7" r="2" />
+            <circle cx="9" cy="17" r="2" />
+          </svg>
+        </button>
+      </div>
     </header>
+
+    <!-- Settings: a "popover" opens and closes by itself (click outside or Escape closes it) -->
+    <div id="settings-panel" class="settings-panel" popover>
+      <h2 data-i18n="settings.title"></h2>
+      <label for="language-select" data-i18n="settings.language"></label>
+      <select id="language-select" class="input">
+        <option value="system" data-i18n="settings.languageSystem"></option>
+        <option value="fr" lang="fr">Français</option>
+        <option value="en" lang="en">English</option>
+      </select>
+      <label for="theme-select" data-i18n="settings.theme"></label>
+      <select id="theme-select" class="input">
+        <option value="system" data-i18n="settings.themeSystem"></option>
+        <option value="light" data-i18n="settings.themeLight"></option>
+        <option value="dark" data-i18n="settings.themeDark"></option>
+      </select>
+    </div>
 
     <main id="home" class="home">
       <section class="card">

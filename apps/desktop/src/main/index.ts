@@ -10,6 +10,7 @@ import {
   session,
   shell,
   MessageChannelMain,
+  nativeTheme,
   utilityProcess,
   type UtilityProcess,
 } from 'electron';
@@ -165,6 +166,13 @@ ipcMain.on('set-fullscreen', (event, enabled: unknown) => {
 ipcMain.on('toggle-fullscreen', (event) => {
   if (!isFromMainWindow(event) || !mainWindow) return;
   mainWindow.setFullScreen(!mainWindow.isFullScreen());
+});
+
+// Theme chosen in the settings. Electron applies it everywhere: the page's CSS (through
+// `prefers-color-scheme`) and what the system draws (title bar, scrollbars, menus).
+ipcMain.on('set-theme', (event, theme: unknown) => {
+  if (!isFromMainWindow(event)) return;
+  if (theme === 'system' || theme === 'light' || theme === 'dark') nativeTheme.themeSource = theme;
 });
 
 // ---------- Mouse and keyboard simulation (separate process, see input-process.ts) ----------

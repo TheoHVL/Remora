@@ -26,6 +26,9 @@ const api: RemoraApi = {
   setFullscreen(enabled) {
     ipcRenderer.send('set-fullscreen', enabled);
   },
+  setTheme(theme) {
+    ipcRenderer.send('set-theme', theme);
+  },
   toggleFullscreen() {
     ipcRenderer.send('toggle-fullscreen');
   },

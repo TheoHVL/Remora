@@ -492,3 +492,39 @@ body {
 .is-fullscreen .toolbar--peek {
   transform: translate(-50%, 0);
 }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Settings panel, under the settings button (a popover is shown above everything else). */
+.settings-panel {
+  position: fixed;
+  inset: 60px 24px auto auto;
+  width: 260px;
+  margin: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+.settings-panel h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.settings-panel label {
+  display: block;
+  margin: 14px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.settings-panel select {
+  width: 100%;
+}

@@ -20,6 +20,11 @@ export interface RemoraApi {
   setFullscreen(enabled: boolean): void;
   /** Enters or leaves fullscreen, decided from the window's real state. */
   toggleFullscreen(): void;
+  /**
+   * Light or dark theme for the whole app, including what the system draws (title bar,
+   * menus). `system` follows the operating system's setting.
+   */
+  setTheme(theme: 'system' | 'light' | 'dark'): void;
   /** Called whenever the window enters or leaves fullscreen, whatever the cause. */
   onFullscreenChange(listener: (fullscreen: boolean) => void): void;
 }

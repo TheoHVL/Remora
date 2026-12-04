@@ -1,3 +1,5 @@
+import { resolveLanguage, type Language, type LanguageChoice } from './settings.js';
+
 const en = {
   'status.online': 'Connected',
   'status.offline': 'Offline',
@@ -49,6 +51,14 @@ const en = {
   'toolbar.stats': 'Connection diagnostics',
   'toolbar.fullscreen': 'Full screen (Ctrl+Alt+Enter)',
   'toolbar.exitFullscreen': 'Exit full screen (Ctrl+Alt+Enter)',
+
+  'settings.title': 'Settings',
+  'settings.language': 'Language',
+  'settings.languageSystem': 'System language',
+  'settings.theme': 'Theme',
+  'settings.themeSystem': 'System',
+  'settings.themeLight': 'Light',
+  'settings.themeDark': 'Dark',
 };
 
 /** Every language must define exactly the same keys as English (checked by TypeScript). */
@@ -103,19 +113,33 @@ const fr: Record<keyof typeof en, string> = {
   'toolbar.stats': 'Diagnostic de la connexion',
   'toolbar.fullscreen': 'Plein écran (Ctrl+Alt+Entrée)',
   'toolbar.exitFullscreen': 'Quitter le plein écran (Ctrl+Alt+Entrée)',
+
+  'settings.title': 'Réglages',
+  'settings.language': 'Langue',
+  'settings.languageSystem': 'Langue du système',
+  'settings.theme': 'Thème',
+  'settings.themeSystem': 'Système',
+  'settings.themeLight': 'Clair',
+  'settings.themeDark': 'Sombre',
 };
 
 export type TranslationKey = keyof typeof en;
+type Params = Record<string, string>;
 
-const languages = { en, fr };
-type Language = keyof typeof languages;
+const languages: Record<Language, Record<TranslationKey, string>> = { en, fr };
 
-/** French if the system is in French, English otherwise. */
-export const language: Language = navigator.language.startsWith('fr') ? 'fr' : 'en';
+/** Language currently displayed (the system's until the saved settings are applied). */
+let current: Language = resolveLanguage('system', navigator.language);
+
+/** Changes the language and translates the whole page again, without reloading it. */
+export function setLanguage(choice: LanguageChoice): void {
+  current = resolveLanguage(choice, navigator.language);
+  translatePage();
+}
 
 /** Translated text; `{name}`-style placeholders are replaced by `params`. */
-export function t(key: TranslationKey, params: Record<string, string> = {}): string {
-  let text = languages[language][key];
+export function t(key: TranslationKey, params: Params = {}): string {
+  let text = languages[current][key];
   for (const [name, value] of Object.entries(params)) {
     text = text.replaceAll(`{${name}}`, value);
   }
@@ -126,19 +150,63 @@ function isTranslationKey(key: string): key is TranslationKey {
   return key in en;
 }
 
-/** Fills every element that has a `data-i18n="key"` attribute with its translation. */
+/**
+ * Shows a translated text in `element` and REMEMBERS its key and parameters in the element's
+ * `data-` attributes: when the language changes, translatePage() finds them and translates
+ * the text again. Always use this instead of `textContent = t(...)`.
+ */
+export function setText(element: HTMLElement, key: TranslationKey, params: Params = {}): void {
+  element.dataset.i18n = key;
+  if (Object.keys(params).length > 0) {
+    element.dataset.i18nParams = JSON.stringify(params);
+  } else {
+    delete element.dataset.i18nParams;
+  }
+  element.textContent = t(key, params);
+}
+
+/** Empties an element filled by setText (and forgets its key). */
+export function clearText(element: HTMLElement): void {
+  delete element.dataset.i18n;
+  delete element.dataset.i18nParams;
+  element.textContent = '';
+}
+
+/** Same as setText, for the tooltip and screen-reader label of an icon-only button. */
+export function setLabel(element: HTMLElement, key: TranslationKey): void {
+  element.dataset.i18nTitle = key;
+  element.title = t(key);
+  element.setAttribute('aria-label', t(key));
+}
+
+/** Parameters saved by setText. They are only ever shown as plain text (textContent). */
+function readParams(json: string | undefined): Params {
+  if (!json) return {};
+  try {
+    const value: unknown = JSON.parse(json);
+    if (typeof value !== 'object' || value === null) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter((entry): entry is [string, string] => {
+        return typeof entry[1] === 'string';
+      }),
+    );
+  } catch {
+    return {};
+  }
+}
+
+/** Translates every element that has a `data-i18n` or `data-i18n-title` attribute. */
 export function translatePage(): void {
-  document.documentElement.lang = language;
+  document.documentElement.lang = current;
   for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
     const key = element.dataset.i18n;
-    if (key && isTranslationKey(key)) element.textContent = t(key);
+    if (key && isTranslationKey(key)) {
+      element.textContent = t(key, readParams(element.dataset.i18nParams));
+    }
   }
   // Icon-only buttons: the text goes to the tooltip and to screen readers.
   for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
     const key = element.dataset.i18nTitle;
-    if (key && isTranslationKey(key)) {
-      element.title = t(key);
-      element.setAttribute('aria-label', t(key));
-    }
+    if (key && isTranslationKey(key)) setLabel(element, key);
   }
 }

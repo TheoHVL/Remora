@@ -1,0 +1,50 @@
+/**
+ * User preferences, kept between two launches of the app (saved by main.ts).
+ * No DOM here: these functions are pure, so they can be unit tested.
+ */
+
+export const LANGUAGE_CHOICES = ['system', 'fr', 'en'] as const;
+export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
+
+/** `system`: follow the operating system's setting. */
+export type LanguageChoice = (typeof LANGUAGE_CHOICES)[number];
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
+/** A language the interface is really translated into. */
+export type Language = Exclude<LanguageChoice, 'system'>;
+
+export interface Settings {
+  language: LanguageChoice;
+  theme: ThemeChoice;
+}
+
+export const DEFAULT_SETTINGS: Settings = { language: 'system', theme: 'system' };
+
+/** Whether `value` is one of `choices` (and narrows its type if so). */
+export function isOneOf<T extends string>(choices: readonly T[], value: unknown): value is T {
+  return typeof value === 'string' && (choices as readonly string[]).includes(value);
+}
+
+/**
+ * Reads saved settings. Whatever was saved (nothing, broken JSON, an unknown value written
+ * by another version of the app), the result is always valid: bad fields fall back to default.
+ */
+export function parseSettings(raw: string | null): Settings {
+  let data: unknown = null;
+  try {
+    data = raw === null ? null : JSON.parse(raw);
+  } catch {
+    // Corrupted: the defaults are used.
+  }
+  if (typeof data !== 'object' || data === null) return { ...DEFAULT_SETTINGS };
+  const { language, theme } = data as Record<string, unknown>;
+  return {
+    language: isOneOf(LANGUAGE_CHOICES, language) ? language : DEFAULT_SETTINGS.language,
+    theme: isOneOf(THEME_CHOICES, theme) ? theme : DEFAULT_SETTINGS.theme,
+  };
+}
+
+/** The language to display: the user's choice, or the system's (French, otherwise English). */
+export function resolveLanguage(choice: LanguageChoice, systemLanguage: string): Language {
+  if (choice !== 'system') return choice;
+  return systemLanguage.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
