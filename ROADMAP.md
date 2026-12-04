@@ -128,7 +128,7 @@ Objectif : première version fonctionnelle de la prise en main, sur réseau loca
   - ✅ identité visuelle : logo (silhouette effilée du rémora), icône de l'appli, palette bleu océan / vert d'eau
   - ✅ barre d'outils du technicien, **mode plein écran** (plein écran de la fenêtre : la touche Échap reste envoyée au poste distant)
   - ✅ bouton 👁️ pour afficher le mot de passe en cours de saisie
-  - choix de la langue et du thème (clair / sombre / système), mémorisé entre deux lancements
+  - ✅ choix de la langue et du thème (clair / sombre / système), appliqué sans redémarrer et mémorisé entre deux lancements
 
 **Livrable :** une démo entre deux PC du même réseau. ✅ Validé entre Ubuntu et Windows 10, dans les deux sens.
 
@@ -193,6 +193,15 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - 🟨 Lancement automatique au démarrage du système
 
 > ⚠️ Sous **Wayland** (Ubuntu récent), le système demande à chaque session quel écran partager : l'accès sans surveillance y est impossible sans quelqu'un devant l'écran. Décision à prendre : le limiter à Windows, macOS et Linux sous X11, et documenter la limite.
+
+---
+
+### Méthode pour la suite
+
+Deux habitudes réduisent le risque de la dernière semaine :
+
+- **Installateurs essayés tôt** : un premier `.exe` (Windows) et un premier `.deb` (Linux) sont construits dès le 4 décembre. Les difficultés d'empaquetage (module natif libnut, icônes, raccourcis) apparaissent ainsi bien avant le 17.
+- **Documentation au fil de l'eau** : chaque Pull Request met à jour la partie de la documentation qui la concerne (`docs/deploiement.md` en phase 2, `docs/securite.md` en phase 3…). Le 18 décembre est réservé à la relecture et à la démo.
 
 ---
 
@@ -294,7 +303,7 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 | -------------------------- | -------------------------------------------------- |
 | Prototype JS (exploration) | ✅ fait, sert de référence                         |
 | 0 · Fondations             | ✅ terminée le 26 nov.                             |
-| 1 · Cœur                   | ✅ terminée le 1er déc. (passe de design en cours) |
+| 1 · Cœur                   | ✅ terminée le 1er déc., passe de design le 4 déc. |
 | 2 · Internet               | ⏳ 7 → 8 déc.                                      |
 | 3 · Comptes                | ⏳ 10 → 11 déc.                                    |
 | 4 · Confort                | ⏳ 14 → 15 déc.                                    |
