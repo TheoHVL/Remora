@@ -1,0 +1,47 @@
+name: Installers
+
+# Builds the installers on real Windows, Linux and macOS machines (native modules such as
+# libnut can't be cross-built). Started by hand from the Actions tab, or by a version tag.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    strategy:
+      # One system failing must not cancel the others: each result is useful on its own.
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      # No code signing certificate (paid): the installers are unsigned, see ROADMAP.md.
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the installer
+        run: npm run dist -w @remora/desktop
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: remora-${{ runner.os }}
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.dmg
+          if-no-files-found: error
