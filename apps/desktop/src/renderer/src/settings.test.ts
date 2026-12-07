@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, parseSettings, resolveLanguage } from './settings.js';
+import {
+  DEFAULT_SETTINGS,
+  normalizeServerUrl,
+  parseSettings,
+  resolveLanguage,
+} from './settings.js';
 
 describe('parseSettings', () => {
   it('uses the defaults when nothing was saved', () => {
@@ -7,10 +12,13 @@ describe('parseSettings', () => {
   });
 
   it('reads valid settings', () => {
-    expect(parseSettings('{"language":"fr","theme":"dark"}')).toEqual({
-      language: 'fr',
-      theme: 'dark',
-    });
+    expect(
+      parseSettings('{"language":"fr","theme":"dark","serverUrl":"wss://remora.example.com"}'),
+    ).toEqual({ language: 'fr', theme: 'dark', serverUrl: 'wss://remora.example.com' });
+  });
+
+  it('falls back to the default server if the saved address is invalid', () => {
+    expect(parseSettings('{"serverUrl":"https://evil.example.com"}').serverUrl).toBe('');
   });
 
   it('ignores corrupted data', () => {
@@ -22,6 +30,7 @@ describe('parseSettings', () => {
     expect(parseSettings('{"language":"de","theme":"light"}')).toEqual({
       language: 'system',
       theme: 'light',
+      serverUrl: '',
     });
   });
 });
@@ -39,5 +48,28 @@ describe('resolveLanguage', () => {
   it('keeps an explicit choice whatever the system language', () => {
     expect(resolveLanguage('en', 'fr-FR')).toBe('en');
     expect(resolveLanguage('fr', 'en-US')).toBe('fr');
+  });
+});
+
+describe('normalizeServerUrl', () => {
+  it('accepts WebSocket addresses and removes the trailing slash', () => {
+    expect(normalizeServerUrl('wss://remora.example.com/')).toBe('wss://remora.example.com');
+    expect(normalizeServerUrl(' ws://192.168.1.9:8080 ')).toBe('ws://192.168.1.9:8080');
+  });
+
+  it('adds ws:// when only a host and port are given', () => {
+    expect(normalizeServerUrl('192.168.1.9:8080')).toBe('ws://192.168.1.9:8080');
+  });
+
+  it('means "default server" when empty', () => {
+    expect(normalizeServerUrl('   ')).toBe('');
+  });
+
+  it('rejects other protocols, logins, queries and nonsense', () => {
+    expect(normalizeServerUrl('https://remora.example.com')).toBeNull();
+    expect(normalizeServerUrl('wss://user:secret@remora.example.com')).toBeNull();
+    expect(normalizeServerUrl('wss://remora.example.com/?token=abc')).toBeNull();
+    expect(normalizeServerUrl('ws://exa mple')).toBeNull();
+    expect(normalizeServerUrl(`wss://${'a'.repeat(300)}.com`)).toBeNull();
   });
 });

@@ -59,6 +59,12 @@ const en = {
   'settings.themeSystem': 'System',
   'settings.themeLight': 'Light',
   'settings.themeDark': 'Dark',
+  'settings.server': 'Server',
+  'settings.serverHint': 'Leave empty to use the default server.',
+  'settings.serverSave': 'Save',
+  'settings.serverSaved': 'Saved. Connecting…',
+  'settings.serverInvalid': 'Invalid address (example: wss://remora.example.com).',
+  'settings.serverBusy': 'End the current session first.',
 };
 
 /** Every language must define exactly the same keys as English (checked by TypeScript). */
@@ -121,6 +127,12 @@ const fr: Record<keyof typeof en, string> = {
   'settings.themeSystem': 'Système',
   'settings.themeLight': 'Clair',
   'settings.themeDark': 'Sombre',
+  'settings.server': 'Serveur',
+  'settings.serverHint': 'Laisser vide pour utiliser le serveur par défaut.',
+  'settings.serverSave': 'Enregistrer',
+  'settings.serverSaved': 'Enregistré. Connexion…',
+  'settings.serverInvalid': 'Adresse invalide (exemple : wss://remora.example.com).',
+  'settings.serverBusy': "Terminez d'abord la session en cours.",
 };
 
 export type TranslationKey = keyof typeof en;
