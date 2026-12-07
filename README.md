@@ -48,6 +48,8 @@ npm run dev:desktop    # application de bureau, en mode développement
 npm test               # tests unitaires et d'intégration
 ```
 
+L'application se connecte par défaut à `ws://localhost:8080`. Une autre adresse peut être choisie dans **Réglages → Serveur** (par exemple `ws://192.168.1.9:8080` sur un réseau local, ou `wss://…` pour un serveur sur Internet), ou fixée au moment du build avec la variable `VITE_SIGNALING_URL`.
+
 ### Installateurs
 
 ```bash

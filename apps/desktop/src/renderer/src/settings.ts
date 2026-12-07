@@ -15,9 +15,14 @@ export type Language = Exclude<LanguageChoice, 'system'>;
 export interface Settings {
   language: LanguageChoice;
   theme: ThemeChoice;
+  /** Signaling server chosen by the user, or '' for the default one (set at build time). */
+  serverUrl: string;
 }
 
-export const DEFAULT_SETTINGS: Settings = { language: 'system', theme: 'system' };
+export const DEFAULT_SETTINGS: Settings = { language: 'system', theme: 'system', serverUrl: '' };
+
+/** A real server address is far shorter: anything longer is a mistake. */
+const MAX_SERVER_URL_LENGTH = 200;
 
 /** Whether `value` is one of `choices` (and narrows its type if so). */
 export function isOneOf<T extends string>(choices: readonly T[], value: unknown): value is T {
@@ -36,11 +41,36 @@ export function parseSettings(raw: string | null): Settings {
     // Corrupted: the defaults are used.
   }
   if (typeof data !== 'object' || data === null) return { ...DEFAULT_SETTINGS };
-  const { language, theme } = data as Record<string, unknown>;
+  const { language, theme, serverUrl } = data as Record<string, unknown>;
+  const url = typeof serverUrl === 'string' ? normalizeServerUrl(serverUrl) : null;
   return {
     language: isOneOf(LANGUAGE_CHOICES, language) ? language : DEFAULT_SETTINGS.language,
     theme: isOneOf(THEME_CHOICES, theme) ? theme : DEFAULT_SETTINGS.theme,
+    serverUrl: url ?? DEFAULT_SETTINGS.serverUrl,
   };
+}
+
+/**
+ * Checks a server address typed by the user. Returns it cleaned up, '' for "use the default
+ * server", or `null` if it is not a valid WebSocket address.
+ * "192.168.1.9:8080" is accepted and becomes "ws://192.168.1.9:8080".
+ */
+export function normalizeServerUrl(input: string): string | null {
+  const text = input.trim();
+  if (text === '') return '';
+  if (text.length > MAX_SERVER_URL_LENGTH) return null;
+
+  let url: URL;
+  try {
+    url = new URL(text.includes('://') ? text : `ws://${text}`);
+  } catch {
+    return null;
+  }
+  // Only WebSocket (ws: on a local network, wss: encrypted, over the Internet).
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') return null;
+  // No login, query or fragment: nothing that could hide or leak information.
+  if (url.username || url.password || url.search || url.hash) return null;
+  return url.pathname === '/' ? url.origin : url.href;
 }
 
 /** The language to display: the user's choice, or the system's (French, otherwise English). */

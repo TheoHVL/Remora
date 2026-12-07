@@ -13,6 +13,7 @@ import {
   DEFAULT_SETTINGS,
   isOneOf,
   LANGUAGE_CHOICES,
+  normalizeServerUrl,
   parseSettings,
   THEME_CHOICES,
   type Settings,
@@ -23,8 +24,11 @@ import { SignalingClient } from './signaling-client.js';
 import { captureViewerInput } from './viewer-input.js';
 import logoUrl from '../../../resources/logo.svg';
 
-/** Server address, configurable at build time with the VITE_SIGNALING_URL variable. */
-const SIGNALING_URL: string =
+/**
+ * Default server address, set at build time with the VITE_SIGNALING_URL variable.
+ * The user can choose another one in the settings.
+ */
+const DEFAULT_SERVER_URL: string =
   (import.meta.env.VITE_SIGNALING_URL as string | undefined) ?? 'ws://localhost:8080';
 /** Requests the host user does not answer are declined after this delay. */
 const CONSENT_TIMEOUT_SECONDS = 60;
@@ -71,6 +75,9 @@ const ui = {
   fullscreenToggle: element('fullscreen-toggle', HTMLButtonElement),
   languageSelect: element('language-select', HTMLSelectElement),
   themeSelect: element('theme-select', HTMLSelectElement),
+  serverForm: element('server-form', HTMLFormElement),
+  serverUrl: element('server-url', HTMLInputElement),
+  serverMessage: element('server-message', HTMLElement),
 };
 
 /**
@@ -421,6 +428,7 @@ function applySettings(): void {
   window.remora.setTheme(settings.theme);
   ui.languageSelect.value = settings.language;
   ui.themeSelect.value = settings.theme;
+  ui.serverUrl.value = settings.serverUrl;
 }
 
 function onSettingChange(): void {
@@ -428,9 +436,33 @@ function onSettingChange(): void {
   const theme = ui.themeSelect.value;
   // The values come from our own <select>, but are checked anyway before being saved.
   if (!isOneOf(LANGUAGE_CHOICES, language) || !isOneOf(THEME_CHOICES, theme)) return;
-  settings = { language, theme };
+  settings = { ...settings, language, theme };
   saveSettings();
   applySettings();
+}
+
+/** The server the app connects to: the user's choice, otherwise the default one. */
+function serverUrl(): string {
+  return settings.serverUrl === '' ? DEFAULT_SERVER_URL : settings.serverUrl;
+}
+
+function onServerSubmit(event: SubmitEvent): void {
+  event.preventDefault();
+  const url = normalizeServerUrl(ui.serverUrl.value);
+  if (url === null) {
+    setText(ui.serverMessage, 'settings.serverInvalid');
+    return;
+  }
+  // Changing server cuts the connection: never in the middle of a request or a session.
+  if (role !== 'idle') {
+    setText(ui.serverMessage, 'settings.serverBusy');
+    return;
+  }
+  settings = { ...settings, serverUrl: url };
+  saveSettings();
+  ui.serverUrl.value = url;
+  setText(ui.serverMessage, 'settings.serverSaved');
+  signaling.setUrl(serverUrl());
 }
 
 // ---------- Wiring ----------
@@ -463,7 +495,7 @@ function onServerMessage(message: ServerMessage): void {
   }
 }
 
-const signaling = new SignalingClient(SIGNALING_URL, {
+const signaling = new SignalingClient(serverUrl(), {
   onOnline() {
     setOnline(true);
     signaling.send({ type: 'register-host' });
@@ -486,6 +518,8 @@ element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);
 ui.languageSelect.addEventListener('change', onSettingChange);
 ui.themeSelect.addEventListener('change', onSettingChange);
+ui.serverUrl.placeholder = DEFAULT_SERVER_URL;
+ui.serverForm.addEventListener('submit', onServerSubmit);
 ui.cancelButton.addEventListener('click', cancelRequest);
 ui.passwordVisibility.addEventListener('click', () => {
   setPasswordVisible(ui.targetPassword.type === 'password');

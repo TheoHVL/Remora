@@ -53,6 +53,21 @@
         <option value="light" data-i18n="settings.themeLight"></option>
         <option value="dark" data-i18n="settings.themeDark"></option>
       </select>
+      <form id="server-form" class="settings-server">
+        <label for="server-url" data-i18n="settings.server"></label>
+        <input
+          id="server-url"
+          class="input input--mono"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="200"
+        />
+        <p class="settings-hint" data-i18n="settings.serverHint"></p>
+        <div class="settings-actions">
+          <p id="server-message" class="settings-message" role="status"></p>
+          <button type="submit" class="button" data-i18n="settings.serverSave"></button>
+        </div>
+      </form>
     </div>
 
     <main id="home" class="home">
