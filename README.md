@@ -61,6 +61,10 @@ npm run dist:desktop   # installateur du système courant, dans apps/desktop/rel
 - Le workflow GitHub Actions **Installers** les construit sur les trois systèmes : lancement manuel depuis l'onglet _Actions_, ou automatique à chaque tag `v*`.
 - Les installateurs ne sont pas signés : Windows (SmartScreen) et macOS (Gatekeeper) affichent un avertissement au premier lancement.
 
+### Serveur sur Internet
+
+Le dossier `deploy/` contient tout le nécessaire pour installer le serveur sur une VM Linux avec Docker Compose : serveur de signalisation, Caddy (HTTPS et `wss://`) et coturn (STUN/TURN). La procédure complète est décrite dans [docs/deploiement.md](docs/deploiement.md).
+
 ## Licence
 
 [MIT](LICENSE)

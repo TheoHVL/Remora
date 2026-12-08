@@ -1,0 +1,66 @@
+# Remora server: signaling + HTTPS reverse proxy + STUN/TURN.
+# Usage (from this folder): docker compose up -d --build
+
+name: remora
+
+# Shared log settings: Docker keeps at most 3 x 10 MB of logs per service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: '8080'
+    # Not published: only reachable by Caddy, through the internal Docker network.
+    expose:
+      - '8080'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - '80:80' # Let's Encrypt validation and redirect to HTTPS
+      - '443:443'
+    environment:
+      REMORA_DOMAIN: ${REMORA_DOMAIN:?set REMORA_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates: kept across restarts
+      - caddy_config:/config
+    logging: *logging
+
+  coturn:
+    image: coturn/coturn:4.7.0
+    restart: unless-stopped
+    # Host network: coturn sees the real ports (3478 and the relay range)
+    # without Docker translating each of them.
+    network_mode: host
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - -c
+      - /etc/coturn/turnserver.conf
+      - --static-auth-secret=${TURN_SECRET:?set TURN_SECRET in .env}
+      - --realm=${REMORA_DOMAIN}
+      # Listen and relay only on the VM's own interface (not on Docker's
+      # internal networks), and announce the public address to the apps.
+      - --listening-ip=${TURN_PRIVATE_IP:?set TURN_PRIVATE_IP in .env}
+      - --relay-ip=${TURN_PRIVATE_IP}
+      - --external-ip=${TURN_PUBLIC_IP:?set TURN_PUBLIC_IP in .env}/${TURN_PRIVATE_IP}
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
