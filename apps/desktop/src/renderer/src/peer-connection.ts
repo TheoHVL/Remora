@@ -1,8 +1,6 @@
 import type { SignalData } from '@remora/shared';
 import { withTimeout } from './timeout.js';
 
-/** STUN/TURN servers. Empty for now: on a local network, peers reach each other directly. */
-const ICE_SERVERS: RTCIceServer[] = [];
 /** Time left to the user to answer the system's screen sharing dialog. */
 const CAPTURE_TIMEOUT_MS = 60_000;
 
@@ -24,14 +22,22 @@ export interface PeerCallbacks {
  * The host captures its screen and makes the offer; the viewer answers and displays it.
  */
 export class PeerConnection {
-  private readonly connection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  private readonly connection: RTCPeerConnection;
   /** ICE candidates that arrived before the remote description: applied once it is set. */
   private pendingCandidates: RTCIceCandidateInit[] = [];
   private localStream: MediaStream | null = null;
   private closed = false;
   private channel: RTCDataChannel | null = null;
 
-  constructor(private readonly callbacks: PeerCallbacks) {
+  /**
+   * @param iceServers STUN/TURN servers given by the signaling server for this session.
+   *   Empty: direct connections only (enough on a local network).
+   */
+  constructor(
+    iceServers: RTCIceServer[],
+    private readonly callbacks: PeerCallbacks,
+  ) {
+    this.connection = new RTCPeerConnection({ iceServers });
     this.connection.addEventListener('icecandidate', (event) => {
       const candidate = event.candidate?.toJSON();
       if (candidate?.candidate) {

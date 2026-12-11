@@ -138,6 +138,8 @@ Les trois services doivent être `running`. Ensuite :
 - **Certificat** : `docker compose logs caddy` doit contenir `certificate obtained successfully`.
 - **Signalisation** : dans l'appli, **Réglages → Serveur** → `wss://remora.example.com`. Le statut passe à « En ligne » et un ID s'affiche.
 - **coturn** : `docker compose logs coturn` ne doit pas contenir d'erreur au démarrage.
+- **Identifiants TURN** : `docker compose logs server` doit afficher `STUN/TURN: <domaine>`. Le message `not configured` signifie que le serveur ne transmet aucun serveur STUN/TURN aux applis.
+- **Chemin de la vidéo** : pendant une session, le bouton de diagnostic de la barre d'outils du technicien affiche `direct` (connexion d'un PC à l'autre) ou `relay` (vidéo relayée par coturn).
 
 ## 7. Mettre à jour
 
@@ -167,7 +169,8 @@ Les services redémarrent seuls après un plantage ou un redémarrage de la VM (
 - **SSH** : par clé uniquement, connexion par mot de passe désactivée.
 - **Ports** : seuls 22, 80, 443, 3478 et la plage de relais sont ouverts. Le serveur de signalisation n'est pas exposé directement.
 - **Conteneur `server`** : utilisateur non-root, système de fichiers en lecture seule, aucun privilège Linux.
-- **coturn** : identifiants temporaires calculés à partir du secret partagé (aucun mot de passe fixe), quotas de connexions, relais interdit vers les réseaux privés et locaux (empêche d'atteindre le réseau interne de la VM).
+- **coturn** : quotas de connexions, relais interdit vers les réseaux privés et locaux (empêche d'atteindre le réseau interne de la VM).
+- **Identifiants TURN temporaires** : aucun mot de passe fixe n'existe. Pour chaque session, le serveur de signalisation calcule un identifiant qui expire au bout de 12 heures (nom = date d'expiration, mot de passe = HMAC-SHA1 du nom avec le secret partagé), que coturn vérifie avec le même secret. Ces identifiants ne sont envoyés qu'aux deux applis d'une session en cours de mise en relation, et le secret ne quitte jamais le serveur.
 - **Mises à jour** : correctifs de sécurité d'Ubuntu installés automatiquement. Les images Docker sont mises à jour à chaque `docker compose up -d --build` après un changement de version dans `docker-compose.yml`.
 
 ## 10. Dépannage

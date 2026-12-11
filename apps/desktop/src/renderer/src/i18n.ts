@@ -62,7 +62,7 @@ const en = {
   'settings.server': 'Server',
   'settings.serverHint': 'Leave empty to use the default server.',
   'settings.serverSave': 'Save',
-  'settings.serverSaved': 'Saved. Connecting…',
+  'settings.serverSaved': 'Saved.',
   'settings.serverInvalid': 'Invalid address (example: wss://remora.example.com).',
   'settings.serverBusy': 'End the current session first.',
 };
@@ -130,7 +130,7 @@ const fr: Record<keyof typeof en, string> = {
   'settings.server': 'Serveur',
   'settings.serverHint': 'Laisser vide pour utiliser le serveur par défaut.',
   'settings.serverSave': 'Enregistrer',
-  'settings.serverSaved': 'Enregistré. Connexion…',
+  'settings.serverSaved': 'Enregistré.',
   'settings.serverInvalid': 'Adresse invalide (exemple : wss://remora.example.com).',
   'settings.serverBusy': "Terminez d'abord la session en cours.",
 };

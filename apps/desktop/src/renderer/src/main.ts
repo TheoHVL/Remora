@@ -91,6 +91,8 @@ let password = '';
 let consentTimer: ReturnType<typeof setInterval> | undefined;
 /** WebRTC connection of the current session (both sides). */
 let peer: PeerConnection | null = null;
+/** Host: STUN/TURN servers received with the pending connection request. */
+let pendingIceServers: RTCIceServer[] = [];
 /** Host side: name of the viewer of the pending request or current session. */
 let viewerName = '';
 /** Viewer side: whether the remote screen has been received during this session. */
@@ -158,6 +160,7 @@ function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-reque
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
   setText(ui.consentText, 'consent.text', { name: message.viewerName });
   viewerName = message.viewerName;
+  pendingIceServers = message.iceServers ?? [];
   ui.consent.showModal();
   window.remora.requestAttention({
     title: t('consent.title'),
@@ -201,7 +204,7 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
   setHostBanner('pending');
   ui.hostBanner.hidden = false;
 
-  peer = new PeerConnection({
+  peer = new PeerConnection(pendingIceServers, {
     sendSignal: (data) => {
       signaling.send({ type: 'signal', data });
     },
@@ -322,7 +325,7 @@ function cancelRequest(): void {
   clearText(ui.connectMessage);
 }
 
-function onAccepted(): void {
+function onAccepted(iceServers: RTCIceServer[]): void {
   if (role !== 'waiting') {
     // The host accepted just after we cancelled: close the session right away.
     signaling.send({ type: 'end-session' });
@@ -339,7 +342,7 @@ function onAccepted(): void {
   ui.home.hidden = true;
   ui.viewerSession.hidden = false;
 
-  peer = new PeerConnection({
+  peer = new PeerConnection(iceServers, {
     sendSignal: (data) => {
       signaling.send({ type: 'signal', data });
     },
@@ -479,7 +482,7 @@ function onServerMessage(message: ServerMessage): void {
       closeConsent();
       break;
     case 'accepted':
-      onAccepted();
+      onAccepted(message.iceServers ?? []);
       break;
     case 'rejected':
       onRejected(message.reason);

@@ -4,9 +4,11 @@ import {
   parseClientMessage,
   type ClientMessage,
   type DeviceId,
+  type IceServer,
   type RejectReason,
   type ServerMessage,
 } from '@remora/shared';
+import { createIceServers, type TurnConfig } from './turn-credentials.js';
 
 /** Connection attempts allowed per client and per minute (brute-force protection). */
 const MAX_ATTEMPTS_PER_MINUTE = 5;
@@ -37,7 +39,16 @@ export interface SignalingServer {
   close(): Promise<void>;
 }
 
-export function startSignalingServer(port: number): Promise<SignalingServer> {
+export interface SignalingOptions {
+  /** STUN/TURN settings. `null` (default): no relay, direct connections only. */
+  turn?: TurnConfig | null;
+}
+
+export function startSignalingServer(
+  port: number,
+  options: SignalingOptions = {},
+): Promise<SignalingServer> {
+  const turn = options.turn ?? null;
   const wss = new WebSocketServer({ port, maxPayload: MAX_PAYLOAD_BYTES });
   const clients = new Map<WebSocket, Client>();
   const hosts = new Map<DeviceId, Client>();
@@ -46,6 +57,11 @@ export function startSignalingServer(port: number): Promise<SignalingServer> {
     if (client?.socket.readyState === WebSocket.OPEN) {
       client.socket.send(JSON.stringify(message));
     }
+  }
+
+  /** Fresh STUN/TURN credentials, only given to the two apps of a session being set up. */
+  function iceServersField(): { iceServers?: IceServer[] } {
+    return turn ? { iceServers: createIceServers(turn) } : {};
   }
 
   function reject(viewer: Client, reason: RejectReason): void {
@@ -110,6 +126,7 @@ export function startSignalingServer(port: number): Promise<SignalingServer> {
           type: 'connect-request',
           password: message.password,
           viewerName: message.viewerName,
+          ...iceServersField(),
         });
         break;
       }
@@ -123,7 +140,7 @@ export function startSignalingServer(port: number): Promise<SignalingServer> {
         if (message.accepted) {
           client.peer = viewer;
           viewer.peer = client;
-          send(viewer, { type: 'accepted' });
+          send(viewer, { type: 'accepted', ...iceServersField() });
         } else {
           reject(viewer, message.reason ?? 'declined');
         }

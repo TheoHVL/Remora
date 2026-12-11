@@ -141,7 +141,7 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 
 - ✅ VM : sécurisation de base (SSH par clé uniquement, pare-feu Azure limité aux ports utiles, mises à jour de sécurité automatiques). `ufw` n'est pas utilisé : Docker contourne ses règles.
 - ✅ Domaine + **Caddy** → `wss://` avec certificat Let's Encrypt
-- 🟥 **coturn** avec **identifiants TURN temporaires** (générés par le serveur, valables quelques minutes, jamais écrits dans l'appli). coturn est configuré et déployé ; reste la génération des identifiants par le serveur et leur utilisation dans l'appli.
+- ✅ **coturn** avec **identifiants TURN temporaires** : générés par le serveur pour chaque session, valables 12 heures, jamais écrits dans l'appli. Le panneau de diagnostic indique si la vidéo passe en direct ou par le relais.
 - ✅ Docker Compose pour tout lancer (procédure dans `docs/deploiement.md`)
 - ✅ Configuration de l'appli (URL du serveur) sans valeur codée en dur
 - 🟧 Indicateur de qualité dans l'appli : connexion directe ou relayée, ping, images/s (base posée par le panneau de diagnostic)
