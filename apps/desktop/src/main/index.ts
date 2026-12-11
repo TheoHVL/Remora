@@ -28,7 +28,7 @@ const appIcon = process.platform === 'win32' ? iconIco : iconPng;
 // Name shown by the system (notifications, task manager) instead of "Electron".
 app.setName('Remora');
 // Windows: notifications are attributed to this identifier (otherwise to Electron).
-if (process.platform === 'win32') app.setAppUserModelId('com.theohvl.remora');
+if (process.platform === 'win32') app.setAppUserModelId('app.remora.desktop');
 
 /** The app's only window (null until created, or after it was closed). */
 let mainWindow: BrowserWindow | null = null;
