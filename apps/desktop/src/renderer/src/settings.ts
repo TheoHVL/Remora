@@ -53,7 +53,9 @@ export function parseSettings(raw: string | null): Settings {
 /**
  * Checks a server address typed by the user. Returns it cleaned up, '' for "use the default
  * server", or `null` if it is not a valid WebSocket address.
- * "192.168.1.9:8080" is accepted and becomes "ws://192.168.1.9:8080".
+ * Without a scheme, a local address gets ws:// ("192.168.1.9:8080" -> "ws://192.168.1.9:8080")
+ * and a domain name gets wss://, since an Internet server is always behind HTTPS
+ * ("remora.example.com" -> "wss://remora.example.com").
  */
 export function normalizeServerUrl(input: string): string | null {
   const text = input.trim();
@@ -63,6 +65,7 @@ export function normalizeServerUrl(input: string): string | null {
   let url: URL;
   try {
     url = new URL(text.includes('://') ? text : `ws://${text}`);
+    if (!text.includes('://') && !isLocalHost(url.hostname)) url = new URL(`wss://${text}`);
   } catch {
     return null;
   }
@@ -77,4 +80,14 @@ export function normalizeServerUrl(input: string): string | null {
 export function resolveLanguage(choice: LanguageChoice, systemLanguage: string): Language {
   if (choice !== 'system') return choice;
   return systemLanguage.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+/** localhost, an IP address or a ".local" name: a server on the local network. */
+function isLocalHost(hostname: string): boolean {
+  return (
+    hostname === 'localhost' ||
+    hostname.endsWith('.local') ||
+    /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || // IPv4
+    hostname.startsWith('[') // IPv6, written [::1] in a URL
+  );
 }

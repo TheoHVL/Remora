@@ -57,8 +57,19 @@ describe('normalizeServerUrl', () => {
     expect(normalizeServerUrl(' ws://192.168.1.9:8080 ')).toBe('ws://192.168.1.9:8080');
   });
 
-  it('adds ws:// when only a host and port are given', () => {
+  it('adds ws:// to a local address given without a scheme', () => {
     expect(normalizeServerUrl('192.168.1.9:8080')).toBe('ws://192.168.1.9:8080');
+    expect(normalizeServerUrl('localhost:8080')).toBe('ws://localhost:8080');
+    expect(normalizeServerUrl('[::1]:8080')).toBe('ws://[::1]:8080');
+    expect(normalizeServerUrl('pc-support.local:8080')).toBe('ws://pc-support.local:8080');
+  });
+
+  it('adds wss:// to a domain name given without a scheme', () => {
+    expect(normalizeServerUrl('remora.example.com')).toBe('wss://remora.example.com');
+  });
+
+  it('keeps the scheme typed by the user', () => {
+    expect(normalizeServerUrl('ws://remora.example.com:8080')).toBe('ws://remora.example.com:8080');
   });
 
   it('means "default server" when empty', () => {

@@ -60,7 +60,8 @@ const en = {
   'settings.themeLight': 'Light',
   'settings.themeDark': 'Dark',
   'settings.server': 'Server',
-  'settings.serverHint': 'Leave empty to use the default server.',
+  'settings.serverHint':
+    'E.g. remora.example.com or 192.168.1.9:8080. Leave empty to use the default server.',
   'settings.serverSave': 'Save',
   'settings.serverSaved': 'Saved.',
   'settings.serverInvalid': 'Invalid address (example: wss://remora.example.com).',
@@ -128,7 +129,8 @@ const fr: Record<keyof typeof en, string> = {
   'settings.themeLight': 'Clair',
   'settings.themeDark': 'Sombre',
   'settings.server': 'Serveur',
-  'settings.serverHint': 'Laisser vide pour utiliser le serveur par défaut.',
+  'settings.serverHint':
+    'Ex : remora.example.com ou 192.168.1.9:8080. Laisser vide pour utiliser le serveur par défaut.',
   'settings.serverSave': 'Enregistrer',
   'settings.serverSaved': 'Enregistré.',
   'settings.serverInvalid': 'Adresse invalide (exemple : wss://remora.example.com).',
