@@ -47,7 +47,8 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 
 - Le serveur s'installe sur **n'importe quelle VM Linux** avec Docker.
 - Une vraie VM est nécessaire : coturn a besoin de ports **UDP**, que les hébergeurs « PaaS » (Render, etc.) ne fournissent pas.
-- Instance de démonstration : VM **Azure** (offre Azure for Students : 100 $ de crédit sur 12 mois, sans carte bancaire) et nom de domaine gratuit (DuckDNS ou équivalent).
+- Instance de démonstration : VM **Azure** (offre Azure for Students : 100 $ de crédit sur 12 mois, sans carte bancaire), taille B2ats_v2 (2 vCPU, 1 Go de RAM, environ 9 $/mois), avec le nom de domaine gratuit fourni par Azure (`*.cloudapp.azure.com`).
+- L'offre étudiante n'autorise que quelques régions : l'instance est en **Spain Central** (Madrid), dans l'Union européenne.
 - Oracle Cloud Always Free (gratuit sans limite de durée) reste une alternative. Avec Docker Compose, changer d'hébergeur ne demande que quelques minutes.
 
 ---
@@ -138,11 +139,11 @@ Objectif : première version fonctionnelle de la prise en main, sur réseau loca
 
 Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi + partage 4G).
 
-- 🟥 VM : sécurisation de base (SSH par clé, pare-feu `ufw`, mises à jour automatiques)
-- 🟥 Domaine + **Caddy** → `wss://` avec certificat Let's Encrypt
-- 🟥 **coturn** avec **identifiants TURN temporaires** (générés par le serveur, valables quelques minutes, jamais écrits dans l'appli)
-- 🟥 Docker Compose pour tout lancer
-- 🟥 Configuration de l'appli (URL du serveur) sans valeur codée en dur
+- ✅ VM : sécurisation de base (SSH par clé uniquement, pare-feu Azure limité aux ports utiles, mises à jour de sécurité automatiques). `ufw` n'est pas utilisé : Docker contourne ses règles.
+- ✅ Domaine + **Caddy** → `wss://` avec certificat Let's Encrypt
+- 🟥 **coturn** avec **identifiants TURN temporaires** (générés par le serveur, valables quelques minutes, jamais écrits dans l'appli). coturn est configuré et déployé ; reste la génération des identifiants par le serveur et leur utilisation dans l'appli.
+- ✅ Docker Compose pour tout lancer (procédure dans `docs/deploiement.md`)
+- ✅ Configuration de l'appli (URL du serveur) sans valeur codée en dur
 - 🟧 Indicateur de qualité dans l'appli : connexion directe ou relayée, ping, images/s (base posée par le panneau de diagnostic)
 - 🟧 Mesurer et réduire le délai d'affichage au démarrage de la vidéo (~10 s observées sur un PC lent)
 - 🟨 Message clair si le port du serveur est déjà utilisé
@@ -264,6 +265,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 | Écrans UAC / appli lancée en admin (Windows)                                                | Impossible de cliquer dessus    | Documenter. Un service Windows est hors périmètre.                 |
 | TypeScript 7 pas encore supporté par typescript-eslint                                      | Outils de qualité inutilisables | Rester sur TypeScript 6 et migrer quand l'écosystème suivra        |
 | Offre d'hébergement gratuit indisponible ou inscription refusée                             | Pas de démo par Internet        | Azure for Students, compte créé avant la phase 2                   |
+| Installateurs non signés bloqués sur des postes verrouillés (politique d'entreprise)        | Installation impossible         | Documenter, demander l'accord du service informatique concerné     |
 | Appli exposée sur Internet = cible d'attaques                                               | Sécurité                        | Comptes obligatoires, limites de tentatives, consentement, journal |
 | Nom du technicien saisi librement (usurpation, faux support)                                | Confiance de la personne aidée  | Nom issu du compte vérifié (phase 3)                               |
 | Le serveur de signalisation pourrait remplacer les clés WebRTC (attaque de l'intermédiaire) | Confidentialité                 | 🟨 Afficher un code de vérification identique sur les deux postes  |

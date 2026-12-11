@@ -1,0 +1,12 @@
+# Caddy: public entry point of the server.
+# - Gets and renews the HTTPS certificate (Let's Encrypt) for the domain by itself.
+# - Forwards everything to the signaling server; WebSocket upgrades (wss://) work as is.
+{$REMORA_DOMAIN} {
+	reverse_proxy server:8080
+
+	# The server only speaks WebSocket: no need to log every request.
+	log {
+		output stdout
+		level ERROR
+	}
+}

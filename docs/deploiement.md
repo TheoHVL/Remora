@@ -1,0 +1,181 @@
+# Déploiement du serveur
+
+Ce document décrit l'installation du serveur Remora sur une machine Linux accessible par Internet : création de la VM, sécurisation, lancement avec Docker Compose, mise à jour et dépannage.
+
+L'instance de démonstration tourne sur une VM Azure (offre Azure for Students), mais la procédure fonctionne sur n'importe quelle VM Linux avec Docker.
+
+## 1. Vue d'ensemble
+
+Le serveur est composé de trois conteneurs, décrits dans [`deploy/docker-compose.yml`](../deploy/docker-compose.yml) :
+
+| Service  | Rôle                                                                                         | Ports publics                   |
+| -------- | -------------------------------------------------------------------------------------------- | ------------------------------- |
+| `server` | Serveur de signalisation (ID, mise en relation, échange SDP/ICE)                             | aucun (joignable via Caddy)     |
+| `caddy`  | Point d'entrée HTTPS : certificat Let's Encrypt automatique, transmet le `wss://` à `server` | TCP 80, TCP 443                 |
+| `coturn` | STUN (découverte de l'adresse publique) et TURN (relais vidéo si le direct est impossible)   | 3478 TCP/UDP, UDP 49160 → 49200 |
+
+```
+  Appli ──wss://domaine──▶ Caddy :443 ──▶ server :8080   (réseau Docker interne)
+  Appli ──STUN/TURN──────▶ coturn :3478 (+ relais UDP 49160-49200)
+```
+
+Fichiers du dossier `deploy/` :
+
+| Fichier              | Contenu                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `docker-compose.yml` | Les trois services, leurs ports, volumes et limites                           |
+| `server.Dockerfile`  | Image du serveur de signalisation (compilation TypeScript, puis image légère) |
+| `Caddyfile`          | Nom de domaine et redirection vers le serveur                                 |
+| `turnserver.conf`    | Configuration de coturn (ports, quotas, adresses interdites)                  |
+| `.env.example`       | Modèle des valeurs propres à chaque installation (domaine, secret, IP)        |
+
+## 2. Prérequis
+
+- Une VM Linux 64 bits (Ubuntu 24.04 LTS recommandé), 1 Go de RAM suffit.
+- Une **IP publique fixe** et un **nom de domaine** qui pointe dessus.
+- Les ports du tableau ci-dessus ouverts dans le pare-feu de l'hébergeur.
+- Un accès SSH par clé.
+
+## 3. Créer la VM (exemple : Azure)
+
+1. **Virtual machines → Create → Virtual machine**.
+2. **Basics** :
+   - Region : une région autorisée par l'abonnement. Avec Azure for Students, la liste est visible dans **Policy → Assignments → Allowed resource deployment regions → Parameters**.
+   - Image : **Ubuntu Server 24.04 LTS - x64 Gen2**.
+   - Size : **Standard_B2ats_v2** (2 vCPU, 1 Go de RAM, environ 9 $/mois). Si elle est indiquée « Size not available », essayer une autre région autorisée.
+   - Authentication type : **SSH public key**, avec une clé existante (`~/.ssh/id_ed25519.pub`).
+   - Public inbound ports : **SSH (22)**.
+3. **Disks** : **Standard SSD**, « Delete with VM » coché.
+4. **Networking** : nouvelle IP publique, NSG **Basic**, « Delete public IP and NIC when VM is deleted » coché.
+5. **Management** : Auto-shutdown **désactivé** (le serveur doit tourner en continu).
+6. **Review + create**, puis **Create**.
+
+Après la création :
+
+- **IP fixe** : l'IP publique « Standard » d'Azure est statique par défaut (à vérifier dans **IP → Configuration → Assignment : Static**).
+- **Nom de domaine** : dans **IP → Configuration → DNS name label**, choisir un nom neutre (il sera public). Azure fournit alors `<nom>.<region>.cloudapp.azure.com`.
+- **Pare-feu** : dans **VM → Networking → Network settings → Create port rule → Inbound port rule**, ajouter :
+
+| Name               | Destination port ranges | Protocol |
+| ------------------ | ----------------------- | -------- |
+| `allow-web`        | `80,443`                | TCP      |
+| `allow-turn`       | `3478`                  | Any      |
+| `allow-turn-relay` | `49160-49200`           | UDP      |
+
+- **Budget** (recommandé) : **Subscriptions → Azure for Students → Budgets → Add**, avec une alerte e-mail sur le coût réel et sur le coût prévu.
+
+## 4. Préparer la VM
+
+Connexion :
+
+```bash
+ssh remora@remora.example.com
+```
+
+Mises à jour, Docker et Docker Compose (paquets Ubuntu) :
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker "$USER"
+sudo reboot
+```
+
+Après reconnexion, vérifications :
+
+```bash
+docker run --rm hello-world
+sudo sshd -T | grep -E 'passwordauthentication|permitrootlogin'
+systemctl is-active unattended-upgrades
+```
+
+Résultats attendus : « Hello from Docker! », `passwordauthentication no`, `permitrootlogin` différent de `yes`, et `active`.
+
+> `ufw` n'est pas utilisé : Docker écrit ses propres règles réseau et contourne celles de `ufw`. Le filtrage est assuré par le pare-feu de l'hébergeur (NSG sur Azure).
+
+## 5. Installer Remora
+
+Récupérer le code (dépôt public, aucune connexion à GitHub nécessaire) :
+
+```bash
+git clone https://github.com/TheoHVL/Remora.git
+cd Remora/deploy
+cp .env.example .env
+```
+
+Générer le secret TURN et noter l'IP privée de la VM :
+
+```bash
+openssl rand -hex 32
+hostname -I
+```
+
+Remplir `.env` (`nano .env`) :
+
+| Variable          | Valeur                                                               |
+| ----------------- | -------------------------------------------------------------------- |
+| `REMORA_DOMAIN`   | Le nom de domaine, sans `https://` (ex : `remora.example.com`)       |
+| `TURN_SECRET`     | Le résultat de `openssl rand -hex 32`                                |
+| `TURN_PUBLIC_IP`  | L'IP publique de la VM (page de la VM sur le portail de l'hébergeur) |
+| `TURN_PRIVATE_IP` | La première adresse affichée par `hostname -I` (ex : `172.16.0.4`)   |
+
+> `.env` contient le secret TURN : il est ignoré par Git et ne doit jamais être publié ni copié ailleurs que sur le serveur.
+
+Lancer les trois services (la première fois, la construction de l'image prend quelques minutes) :
+
+```bash
+docker compose up -d --build
+```
+
+## 6. Vérifier
+
+```bash
+docker compose ps
+```
+
+Les trois services doivent être `running`. Ensuite :
+
+- **Certificat** : `docker compose logs caddy` doit contenir `certificate obtained successfully`.
+- **Signalisation** : dans l'appli, **Réglages → Serveur** → `wss://remora.example.com`. Le statut passe à « En ligne » et un ID s'affiche.
+- **coturn** : `docker compose logs coturn` ne doit pas contenir d'erreur au démarrage.
+
+## 7. Mettre à jour
+
+```bash
+cd ~/Remora
+git pull
+cd deploy
+docker compose up -d --build
+```
+
+Seuls les services modifiés sont redémarrés. Les sessions en cours sont coupées pendant quelques secondes, puis les applis se reconnectent automatiquement.
+
+## 8. Commandes utiles
+
+| Commande                        | Effet                                                |
+| ------------------------------- | ---------------------------------------------------- |
+| `docker compose ps`             | État des services                                    |
+| `docker compose logs -f server` | Journal en direct d'un service (Ctrl+C pour quitter) |
+| `docker compose restart coturn` | Redémarre un service                                 |
+| `docker compose down`           | Arrête tout (les certificats sont conservés)         |
+| `docker image prune -f`         | Supprime les anciennes images après une mise à jour  |
+
+Les services redémarrent seuls après un plantage ou un redémarrage de la VM (`restart: unless-stopped`). Les journaux sont limités à 3 × 10 Mo par service.
+
+## 9. Sécurité
+
+- **SSH** : par clé uniquement, connexion par mot de passe désactivée.
+- **Ports** : seuls 22, 80, 443, 3478 et la plage de relais sont ouverts. Le serveur de signalisation n'est pas exposé directement.
+- **Conteneur `server`** : utilisateur non-root, système de fichiers en lecture seule, aucun privilège Linux.
+- **coturn** : identifiants temporaires calculés à partir du secret partagé (aucun mot de passe fixe), quotas de connexions, relais interdit vers les réseaux privés et locaux (empêche d'atteindre le réseau interne de la VM).
+- **Mises à jour** : correctifs de sécurité d'Ubuntu installés automatiquement. Les images Docker sont mises à jour à chaque `docker compose up -d --build` après un changement de version dans `docker-compose.yml`.
+
+## 10. Dépannage
+
+| Symptôme                                          | Cause probable et solution                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Caddy n'obtient pas de certificat                 | Port 80 ou 443 fermé dans le pare-feu, ou le domaine ne pointe pas vers l'IP de la VM (`getent hosts <domaine>`) |
+| L'appli reste « Hors ligne »                      | Adresse saisie sans `wss://`, ou service `caddy`/`server` arrêté (`docker compose ps`)                           |
+| La session se connecte mais la vidéo ne vient pas | Ports 3478 ou 49160-49200 fermés, ou `TURN_PUBLIC_IP` / `TURN_PRIVATE_IP` incorrects dans `.env`                 |
+| `permission denied` avec `docker`                 | Utilisateur pas encore dans le groupe `docker` : se déconnecter puis se reconnecter                              |
+| `set TURN_SECRET in .env`                         | Le fichier `.env` est absent ou incomplet dans `deploy/`                                                         |
