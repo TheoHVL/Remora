@@ -82,6 +82,13 @@ describe('registration', () => {
   });
 });
 
+describe('liveness check', () => {
+  it('answers ping with pong', async () => {
+    viewer.send({ type: 'ping' });
+    expect(await viewer.next()).toEqual({ type: 'pong' });
+  });
+});
+
 describe('connection request', () => {
   it('rejects an unknown device', async () => {
     viewer.send({ ...request(), targetId: '000000000' });
@@ -173,5 +180,51 @@ describe('robustness', () => {
     host.send({ type: 'register-host' });
     // The next message the host receives is the answer to its own request, not the signal.
     expect((await host.next()).type).toBe('registered');
+  });
+});
+
+describe('STUN/TURN credentials', () => {
+  let turnServer: SignalingServer;
+  let turnHost: TestClient;
+  let turnViewer: TestClient;
+
+  beforeEach(async () => {
+    turnServer = await startSignalingServer(0, {
+      turn: { secret: 'test-secret', host: 'turn.example.com' },
+    });
+    turnHost = await TestClient.connect(turnServer.port);
+    turnViewer = await TestClient.connect(turnServer.port);
+    turnHost.send({ type: 'register-host' });
+    const registered = await turnHost.next();
+    if (registered.type !== 'registered') throw new Error('Host registration failed');
+    turnViewer.send({ ...request(), targetId: registered.id });
+  });
+
+  afterEach(async () => {
+    await turnServer.close();
+  });
+
+  it('gives the host STUN/TURN servers with the connection request', async () => {
+    const message = await turnHost.next();
+    expect(message.type).toBe('connect-request');
+    if (message.type !== 'connect-request') return;
+    expect(message.iceServers).toHaveLength(2);
+    expect(message.iceServers?.[1]?.username).toMatch(/^\d+:remora$/);
+  });
+
+  it('gives the viewer STUN/TURN servers once accepted, never the secret', async () => {
+    await turnHost.next();
+    turnHost.send({ type: 'connect-response', accepted: true });
+    const message = await turnViewer.next();
+    expect(message.type).toBe('accepted');
+    if (message.type !== 'accepted') return;
+    expect(message.iceServers?.[1]?.credential).toBeTruthy();
+    expect(JSON.stringify(message)).not.toContain('test-secret');
+  });
+
+  it('gives nothing to a rejected viewer', async () => {
+    await turnHost.next();
+    turnHost.send({ type: 'connect-response', accepted: false, reason: 'wrong-password' });
+    expect(await turnViewer.next()).toEqual({ type: 'rejected', reason: 'wrong-password' });
   });
 });

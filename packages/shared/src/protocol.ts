@@ -26,6 +26,19 @@ const signalDataSchema = z.union([
   }),
 ]);
 
+/**
+ * STUN/TURN server given by the signaling server for one session.
+ * TURN credentials are temporary: they are never stored in the app.
+ */
+const iceServerSchema = z.object({
+  urls: z.array(z.string().max(200)).min(1).max(4),
+  username: z.string().max(100).optional(),
+  credential: z.string().max(200).optional(),
+});
+
+/** Optional so that a server without STUN/TURN (local network, tests) stays compatible. */
+const iceServersSchema = z.array(iceServerSchema).max(4).optional();
+
 /** Why a connection request was refused. Codes, not sentences, so the UI can translate them. */
 export const rejectReasonSchema = z.enum([
   'unknown-device', // no host with this ID is online
@@ -61,6 +74,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('signal'), data: signalDataSchema }),
   /** Either peer ends the session. */
   z.object({ type: z.literal('end-session') }),
+  /** Liveness check: the server answers with `pong`. */
+  z.object({ type: z.literal('ping') }),
 ]);
 
 // ---------- Server -> app ----------
@@ -72,15 +87,18 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('connect-request'),
     password: z.string(),
     viewerName: z.string(),
+    iceServers: iceServersSchema,
   }),
   z.object({ type: z.literal('request-cancelled') }),
-  z.object({ type: z.literal('accepted') }),
+  z.object({ type: z.literal('accepted'), iceServers: iceServersSchema }),
   z.object({ type: z.literal('rejected'), reason: rejectReasonSchema }),
   z.object({ type: z.literal('signal'), data: signalDataSchema }),
   z.object({ type: z.literal('session-ended') }),
+  z.object({ type: z.literal('pong') }),
 ]);
 
 export type SignalData = z.infer<typeof signalDataSchema>;
+export type IceServer = z.infer<typeof iceServerSchema>;
 export type RejectReason = z.infer<typeof rejectReasonSchema>;
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 export type ServerMessage = z.infer<typeof serverMessageSchema>;

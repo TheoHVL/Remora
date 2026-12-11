@@ -12,6 +12,12 @@ export {
   rejectReasonSchema,
   serverMessageSchema,
 } from './protocol.js';
-export type { ClientMessage, RejectReason, ServerMessage, SignalData } from './protocol.js';
+export type {
+  ClientMessage,
+  IceServer,
+  RejectReason,
+  ServerMessage,
+  SignalData,
+} from './protocol.js';
 export { hostEventSchema, inputEventSchema, parseHostEvent, parseInputEvent } from './input.js';
 export type { HostEvent, InputEvent } from './input.js';
