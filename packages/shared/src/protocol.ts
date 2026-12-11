@@ -74,6 +74,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('signal'), data: signalDataSchema }),
   /** Either peer ends the session. */
   z.object({ type: z.literal('end-session') }),
+  /** Liveness check: the server answers with `pong`. */
+  z.object({ type: z.literal('ping') }),
 ]);
 
 // ---------- Server -> app ----------
@@ -92,6 +94,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rejected'), reason: rejectReasonSchema }),
   z.object({ type: z.literal('signal'), data: signalDataSchema }),
   z.object({ type: z.literal('session-ended') }),
+  z.object({ type: z.literal('pong') }),
 ]);
 
 export type SignalData = z.infer<typeof signalDataSchema>;

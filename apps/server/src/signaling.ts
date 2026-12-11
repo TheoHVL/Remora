@@ -165,6 +165,10 @@ export function startSignalingServer(
       case 'end-session':
         endSession(client);
         break;
+
+      case 'ping':
+        send(client, { type: 'pong' });
+        break;
     }
   }
 

@@ -82,6 +82,13 @@ describe('registration', () => {
   });
 });
 
+describe('liveness check', () => {
+  it('answers ping with pong', async () => {
+    viewer.send({ type: 'ping' });
+    expect(await viewer.next()).toEqual({ type: 'pong' });
+  });
+});
+
 describe('connection request', () => {
   it('rejects an unknown device', async () => {
     viewer.send({ ...request(), targetId: '000000000' });
