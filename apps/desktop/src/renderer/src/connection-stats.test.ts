@@ -12,7 +12,9 @@ const report = [
     jitterBufferDelay: 3,
     jitterBufferEmittedCount: 60,
     packetsLost: 2,
+    codecId: 'codec',
   },
+  { type: 'codec', id: 'codec', mimeType: 'video/H264' },
   {
     type: 'candidate-pair',
     id: 'pair',
@@ -34,6 +36,7 @@ describe('summarizeStats', () => {
       bufferMs: 50,
       packetsLost: 2,
       route: 'direct',
+      codec: 'H264',
     });
   });
 
@@ -45,6 +48,6 @@ describe('summarizeStats', () => {
   });
 
   it('returns unknown values before the connection is established', () => {
-    expect(formatStats(summarizeStats([]))).toBe('?×? · ? fps · RTT ? · buffer ? · lost ? · ?');
+    expect(formatStats(summarizeStats([]))).toBe('?×? · ? fps · RTT ? · buffer ? · lost ? · ? · ?');
   });
 });

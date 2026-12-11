@@ -11,6 +11,8 @@ export interface ConnectionStats {
   packetsLost: number | null;
   /** "direct" on the same network, "relay" through a TURN server (phase 2). */
   route: 'direct' | 'relay' | null;
+  /** Video codec in use, e.g. "H264" or "VP8". */
+  codec: string | null;
 }
 
 /** One entry of a WebRTC statistics report. */
@@ -29,6 +31,8 @@ export function summarizeStats(report: Iterable<StatEntry>): ConnectionStats {
       stat.type === 'candidate-pair' && stat.state === 'succeeded' && stat.nominated === true,
   );
   const local = pair ? byId.get(String(pair.localCandidateId)) : undefined;
+  const codec = video ? byId.get(String(video.codecId)) : undefined;
+  const mimeType = typeof codec?.mimeType === 'string' ? codec.mimeType : null;
 
   const delay = num(video?.jitterBufferDelay);
   const emitted = num(video?.jitterBufferEmittedCount);
@@ -42,6 +46,7 @@ export function summarizeStats(report: Iterable<StatEntry>): ConnectionStats {
     bufferMs: delay !== null && emitted ? Math.round((delay / emitted) * 1000) : null,
     packetsLost: num(video?.packetsLost),
     route: local ? (local.candidateType === 'relay' ? 'relay' : 'direct') : null,
+    codec: mimeType ? mimeType.replace(/^video\//, '') : null,
   };
 }
 
@@ -55,5 +60,6 @@ export function formatStats(stats: ConnectionStats): string {
     `buffer ${value(stats.bufferMs, ' ms')}`,
     `lost ${value(stats.packetsLost)}`,
     stats.route ?? '?',
+    stats.codec ?? '?',
   ].join(' · ');
 }

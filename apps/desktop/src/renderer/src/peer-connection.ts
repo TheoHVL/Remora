@@ -1,6 +1,11 @@
 import type { SignalData } from '@remora/shared';
 import { withTimeout } from './timeout.js';
 
+/**
+ * Video codecs by order of preference. H.264 is usually encoded by the graphics chip
+ * (hardware), which spares the processor of slow computers. VP8 stays available as fallback.
+ */
+const PREFERRED_CODECS = ['video/H264', 'video/VP8'];
 /** Time left to the user to answer the system's screen sharing dialog. */
 const CAPTURE_TIMEOUT_MS = 60_000;
 
@@ -84,9 +89,13 @@ export class PeerConnection {
     }
     this.localStream = stream;
     for (const track of stream.getTracks()) {
-      // Remote support shows text: keep it sharp, even if the frame rate has to drop.
+      // Remote support shows text: keep it sharp...
       track.contentHint = 'detail';
-      this.connection.addTrack(track, stream);
+      const sender = this.connection.addTrack(track, stream);
+      // ...but when the computer can't keep up, lower the resolution a little rather than
+      // only the frame rate: a jerky picture feels much slower than a slightly blurry one.
+      await setDegradationPreference(sender, 'balanced');
+      preferCodecs(this.connection, sender);
       // The user stopped the sharing from the system (e.g. Wayland's indicator).
       track.addEventListener('ended', () => {
         this.callbacks.onFailed();
@@ -155,5 +164,33 @@ export class PeerConnection {
     if (description?.type === 'offer' || description?.type === 'answer') {
       this.callbacks.sendSignal({ sdp: { type: description.type, sdp: description.sdp } });
     }
+  }
+}
+
+/** Puts the preferred video codecs first for this sender (if the platform supports it). */
+function preferCodecs(connection: RTCPeerConnection, sender: RTCRtpSender): void {
+  const transceiver = connection.getTransceivers().find((t) => t.sender === sender);
+  const codecs = RTCRtpSender.getCapabilities('video')?.codecs;
+  if (!transceiver || !codecs) return;
+  const rank = (codec: RTCRtpCodec) => {
+    const index = PREFERRED_CODECS.indexOf(codec.mimeType);
+    return index === -1 ? PREFERRED_CODECS.length : index;
+  };
+  // sort() keeps the original order between codecs of equal rank (e.g. H.264 profiles).
+  transceiver.setCodecPreferences([...codecs].sort((a, b) => rank(a) - rank(b)));
+}
+
+/** What the encoder sacrifices first when the computer or the network can't keep up. */
+async function setDegradationPreference(
+  sender: RTCRtpSender,
+  preference: RTCDegradationPreference,
+): Promise<void> {
+  try {
+    const parameters = sender.getParameters();
+    parameters.degradationPreference = preference;
+    await sender.setParameters(parameters);
+  } catch (error) {
+    // Not supported everywhere: the default behaviour is kept.
+    console.warn('Could not set the degradation preference', error);
   }
 }
