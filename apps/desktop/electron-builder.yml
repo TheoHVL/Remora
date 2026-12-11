@@ -1,13 +1,14 @@
 # Builds the installers: `npm run dist` (see package.json). Each operating system builds its own
 # (Windows -> .exe, Linux -> .deb + .AppImage, macOS -> .dmg): native modules can't be cross-built.
-appId: com.theohvl.remora
+# Technical identifier of the app (installation, notifications, macOS bundle).
+appId: app.remora.desktop
 productName: Remora
 # Installer file names: Remora-0.0.0-x64.exe, Remora-0.0.0-amd64.deb...
 artifactName: ${productName}-${version}-${arch}.${ext}
 # The workspace's npm name (@remora/desktop) is not a valid system package name.
 extraMetadata:
   name: remora
-copyright: Copyright © 2026 TheoHVL
+copyright: Copyright © 2026 Remora contributors
 
 directories:
   output: release
@@ -44,7 +45,7 @@ linux:
   icon: resources/icon.png
   category: Network
   synopsis: Remote desktop support over the Internet
-  maintainer: TheoHVL (https://github.com/TheoHVL)
+  maintainer: Remora contributors
   executableName: remora
   # The windows are linked to the remora.desktop shortcut: the dock shows Remora's icon.
   syncDesktopName: true
