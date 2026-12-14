@@ -49,6 +49,8 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     encoder: z.string().max(100).nullable(),
     /** What currently lowers the quality: the processor, the network, or nothing. */
     limitation: z.enum(['none', 'cpu', 'bandwidth', 'other']).nullable(),
+    /** Images per second delivered by the screen capture, before encoding. */
+    captureFps: z.number().min(0).max(1000).nullable(),
   }),
 ]);
 

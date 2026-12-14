@@ -23,6 +23,8 @@ export interface EncoderStats {
   encoder: string | null;
   /** What currently lowers the quality: the processor, the network, or nothing. */
   limitation: 'none' | 'cpu' | 'bandwidth' | 'other' | null;
+  /** Images per second delivered by the screen capture, before encoding. */
+  captureFps: number | null;
 }
 
 /** One entry of a WebRTC statistics report. */
@@ -62,7 +64,10 @@ export function summarizeStats(report: Iterable<StatEntry>): ConnectionStats {
 
 /** Host side: extracts the encoder figures from the WebRTC statistics report. */
 export function summarizeEncoderStats(report: Iterable<StatEntry>): EncoderStats {
-  const video = [...report].find((stat) => stat.type === 'outbound-rtp' && stat.kind === 'video');
+  const stats = [...report];
+  const video = stats.find((stat) => stat.type === 'outbound-rtp' && stat.kind === 'video');
+  const source = stats.find((stat) => stat.type === 'media-source' && stat.kind === 'video');
+  const captureFps = num(source?.framesPerSecond);
   const encoder = video?.encoderImplementation;
   const reason = video?.qualityLimitationReason;
   return {
@@ -72,6 +77,7 @@ export function summarizeEncoderStats(report: Iterable<StatEntry>): EncoderStats
       reason === 'none' || reason === 'cpu' || reason === 'bandwidth' || reason === 'other'
         ? reason
         : null,
+    captureFps: captureFps === null ? null : Math.round(captureFps),
   };
 }
 
@@ -87,7 +93,11 @@ export function formatStats(stats: ConnectionStats): string {
     stats.route ?? '?',
     stats.codec ?? '?',
     ...(stats.encoder
-      ? [`encoder ${stats.encoder.encoder ?? '?'}`, `limit ${stats.encoder.limitation ?? '?'}`]
+      ? [
+          `capture ${value(stats.encoder.captureFps)} fps`,
+          `encoder ${stats.encoder.encoder ?? '?'}`,
+          `limit ${stats.encoder.limitation ?? '?'}`,
+        ]
       : []),
   ].join(' · ');
 }

@@ -49,6 +49,9 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // On the host, Remora stays in the background while the user works in other windows.
+      // Without this, the system lowers its priority and the shared screen becomes jerky.
+      backgroundThrottling: false,
     },
   });
 
