@@ -7,6 +7,7 @@ export type DeviceId = string;
 export { formatDeviceId, isValidDeviceId, normalizeDeviceId } from './device-id.js';
 export {
   clientMessageSchema,
+  loginFailureSchema,
   parseClientMessage,
   parseServerMessage,
   rejectReasonSchema,
@@ -15,6 +16,7 @@ export {
 export type {
   ClientMessage,
   IceServer,
+  LoginFailure,
   RejectReason,
   ServerMessage,
   SignalData,

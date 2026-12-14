@@ -13,9 +13,12 @@ coverage/
 .env.*
 !.env.example
 
-# Local database
+# Local database (server accounts)
+data/
 *.sqlite
 *.db
+*.db-shm
+*.db-wal
 
 # Logs
 *.log

@@ -153,18 +153,18 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 
 ---
 
-### Phase 3 : Comptes et identité des postes (10 → 11 déc.)
+### Phase 3 : Comptes et identité des postes (14 → 15 déc.)
 
 Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
-- 🟥 Base SQLite : tables `users`, `devices`, `sessions_log`
-- 🟥 API : connexion technicien (argon2id + JWT), création de comptes par un admin
+- ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Tables `sessions_log` (journal) et `devices` (ID permanent) à venir.
+- ✅ Connexion technicien par le WebSocket : mot de passe haché avec argon2id, puis **jeton de session** de 7 jours (stocké haché, révocable : plus simple et plus sûr qu'un JWT ici). Blocage du compte après 5 échecs en 15 minutes.
 - 🟥 Seul un **technicien connecté** peut lancer une demande de connexion
 - ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** (⌘⌥Q sur macOS) coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
 - 🟥 Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
-- 🟧 **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
+- ⏸️ Reporté après la v1 : **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
 - 🟥 **Journal des sessions** : qui, quel poste, début, fin, durée
-- 🟧 Création des comptes techniciens en ligne de commande sur le serveur (`create-user`)
+- ✅ Gestion des comptes en ligne de commande sur le serveur : `create-user`, `list-users`, `delete-user`
 
 ---
 
@@ -308,7 +308,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 | 0 · Fondations             | ✅ terminée le 26 nov.                             |
 | 1 · Cœur                   | ✅ terminée le 1er déc., passe de design le 4 déc. |
 | 2 · Internet               | ✅ terminée le 11 déc., fluidité vidéo le 14 déc.  |
-| 3 · Comptes                | ⏳ 10 → 11 déc.                                    |
-| 4 · Confort                | ⏳ 14 → 15 déc.                                    |
+| 3 · Comptes                | ⏳ 14 → 15 déc.                                    |
+| 4 · Confort                | ⏳ 17 déc., réduite (le reste après la v1)         |
 | 5 · Sans surveillance      | ⏸️ reportée après la v1                            |
 | 6 · Livraison              | ⏳ 17 → 18 déc.                                    |

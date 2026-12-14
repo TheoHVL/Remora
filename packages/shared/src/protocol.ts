@@ -50,6 +50,14 @@ export const rejectReasonSchema = z.enum([
   'host-disconnected',
 ]);
 
+/** Why a technician could not log in. */
+export const loginFailureSchema = z.enum([
+  'invalid', // wrong username or password (never said which: it would help an attacker)
+  'rate-limited', // too many failed attempts on this account, try again later
+  'expired', // the saved token is no longer valid: log in again with the password
+  'unavailable', // this server has no technician accounts
+]);
+
 // ---------- App -> server ----------
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
@@ -76,6 +84,16 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('end-session') }),
   /** Liveness check: the server answers with `pong`. */
   z.object({ type: z.literal('ping') }),
+  /** Technician logs in with their account. */
+  z.object({
+    type: z.literal('login'),
+    username: z.string().min(1).max(64),
+    password: z.string().min(1).max(200),
+  }),
+  /** Technician logs in again with the token received at the last login (after a reconnect). */
+  z.object({ type: z.literal('authenticate'), token: z.string().min(1).max(100) }),
+  /** The token can no longer be used. */
+  z.object({ type: z.literal('logout') }),
 ]);
 
 // ---------- Server -> app ----------
@@ -95,11 +113,22 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('signal'), data: signalDataSchema }),
   z.object({ type: z.literal('session-ended') }),
   z.object({ type: z.literal('pong') }),
+  /** Answer to `login` (with a new token to save) or to `authenticate` (without). */
+  z.object({
+    type: z.literal('logged-in'),
+    username: z.string().max(64),
+    displayName: z.string().max(64),
+    token: z.string().max(100).optional(),
+    /** Unix time in milliseconds. */
+    expiresAt: z.number().optional(),
+  }),
+  z.object({ type: z.literal('login-failed'), reason: loginFailureSchema }),
 ]);
 
 export type SignalData = z.infer<typeof signalDataSchema>;
 export type IceServer = z.infer<typeof iceServerSchema>;
 export type RejectReason = z.infer<typeof rejectReasonSchema>;
+export type LoginFailure = z.infer<typeof loginFailureSchema>;
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
 

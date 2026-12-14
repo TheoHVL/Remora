@@ -24,6 +24,9 @@ services:
     # Not published: only reachable by Caddy, through the internal Docker network.
     expose:
       - '8080'
+    # Technician accounts (SQLite database): kept when the container is rebuilt.
+    volumes:
+      - server_data:/data
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
@@ -65,5 +68,6 @@ services:
     logging: *logging
 
 volumes:
+  server_data:
   caddy_data:
   caddy_config:

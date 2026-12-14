@@ -138,10 +138,38 @@ Les trois services doivent être `running`. Ensuite :
 - **Certificat** : `docker compose logs caddy` doit contenir `certificate obtained successfully`.
 - **Signalisation** : dans l'appli, **Réglages → Serveur** → `wss://remora.example.com`. Le statut passe à « En ligne » et un ID s'affiche.
 - **coturn** : `docker compose logs coturn` ne doit pas contenir d'erreur au démarrage.
+- **Comptes** : `docker compose logs server` affiche `Technician accounts: N`. À 0, créer un premier compte (section suivante).
 - **Identifiants TURN** : `docker compose logs server` doit afficher `STUN/TURN: <domaine>`. Le message `not configured` signifie que le serveur ne transmet aucun serveur STUN/TURN aux applis.
 - **Chemin de la vidéo** : pendant une session, le bouton de diagnostic de la barre d'outils du technicien affiche `direct` (connexion d'un PC à l'autre) ou `relay` (vidéo relayée par coturn).
 
-## 7. Mettre à jour
+## 7. Comptes techniciens
+
+Seuls les techniciens qui ont un compte pourront prendre le contrôle d'un poste. Il n'y a pas d'inscription libre : les comptes sont créés sur le serveur, depuis le dossier `deploy`.
+
+**Créer un compte** (le mot de passe est demandé deux fois et ne s'affiche pas, 12 caractères minimum) :
+
+```bash
+docker compose exec server node apps/server/dist/cli.js create-user alice "Alice Martin"
+```
+
+- `alice` : identifiant de connexion (3 à 32 lettres, chiffres, `.`, `-` ou `_`).
+- `"Alice Martin"` : nom affiché à la personne aidée. Il vient du compte, le technicien ne peut pas le modifier.
+
+**Lister les comptes** :
+
+```bash
+docker compose exec server node apps/server/dist/cli.js list-users
+```
+
+**Supprimer un compte** (le technicien est déconnecté partout immédiatement) :
+
+```bash
+docker compose exec server node apps/server/dist/cli.js delete-user alice
+```
+
+Les comptes sont stockés dans une base SQLite, dans le volume Docker `server_data` : ils sont conservés lors des mises à jour et des redémarrages. `docker compose down -v` supprimerait ce volume, et donc tous les comptes.
+
+## 8. Mettre à jour
 
 ```bash
 cd ~/Remora
@@ -152,7 +180,7 @@ docker compose up -d --build
 
 Seuls les services modifiés sont redémarrés. Les sessions en cours sont coupées pendant quelques secondes, puis les applis se reconnectent automatiquement.
 
-## 8. Commandes utiles
+## 9. Commandes utiles
 
 | Commande                        | Effet                                                |
 | ------------------------------- | ---------------------------------------------------- |
@@ -164,16 +192,17 @@ Seuls les services modifiés sont redémarrés. Les sessions en cours sont coup�
 
 Les services redémarrent seuls après un plantage ou un redémarrage de la VM (`restart: unless-stopped`). Les journaux sont limités à 3 × 10 Mo par service.
 
-## 9. Sécurité
+## 10. Sécurité
 
 - **SSH** : par clé uniquement, connexion par mot de passe désactivée.
 - **Ports** : seuls 22, 80, 443, 3478 et la plage de relais sont ouverts. Le serveur de signalisation n'est pas exposé directement.
 - **Conteneur `server`** : utilisateur non-root, système de fichiers en lecture seule, aucun privilège Linux.
 - **coturn** : quotas de connexions, relais interdit vers les réseaux privés et locaux (empêche d'atteindre le réseau interne de la VM).
+- **Comptes techniciens** : mots de passe hachés avec argon2id (jamais stockés en clair). Après connexion, l'appli reçoit un jeton valable 7 jours ; seule son empreinte SHA-256 est stockée. Après 5 échecs en 15 minutes, le compte est bloqué pendant 15 minutes, et un même poste ne peut pas faire plus de 5 tentatives par minute.
 - **Identifiants TURN temporaires** : aucun mot de passe fixe n'existe. Pour chaque session, le serveur de signalisation calcule un identifiant qui expire au bout de 12 heures (nom = date d'expiration, mot de passe = HMAC-SHA1 du nom avec le secret partagé), que coturn vérifie avec le même secret. Ces identifiants ne sont envoyés qu'aux deux applis d'une session en cours de mise en relation, et le secret ne quitte jamais le serveur.
 - **Mises à jour** : correctifs de sécurité d'Ubuntu installés automatiquement. Les images Docker sont mises à jour à chaque `docker compose up -d --build` après un changement de version dans `docker-compose.yml`.
 
-## 10. Dépannage
+## 11. Dépannage
 
 | Symptôme                                          | Cause probable et solution                                                                                       |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { parseServerMessage, type ClientMessage, type ServerMessage } from '@remora/shared';
+import { Accounts } from './accounts.js';
+import { openDatabase } from './database.js';
 import { startSignalingServer, type SignalingServer } from './signaling.js';
 
 /** A fake desktop app: sends messages and waits for the server's answers, in order. */
@@ -226,5 +228,58 @@ describe('STUN/TURN credentials', () => {
     await turnHost.next();
     turnHost.send({ type: 'connect-response', accepted: false, reason: 'wrong-password' });
     expect(await turnViewer.next()).toEqual({ type: 'rejected', reason: 'wrong-password' });
+  });
+});
+
+describe('technician login', () => {
+  const PASSWORD = 'correct horse battery';
+  let accountServer: SignalingServer;
+  let app: TestClient;
+
+  beforeEach(async () => {
+    const accounts = new Accounts(openDatabase(':memory:'));
+    await accounts.createUser('alice', 'Alice Martin', PASSWORD);
+    accountServer = await startSignalingServer(0, { accounts });
+    app = await TestClient.connect(accountServer.port);
+  });
+
+  afterEach(async () => {
+    await accountServer.close();
+  });
+
+  it('gives a token, then accepts it after a reconnection', async () => {
+    app.send({ type: 'login', username: 'alice', password: PASSWORD });
+    const loggedIn = await app.next();
+    if (loggedIn.type !== 'logged-in' || !loggedIn.token) throw new Error('login failed');
+    expect(loggedIn.displayName).toBe('Alice Martin');
+
+    const again = await TestClient.connect(accountServer.port);
+    again.send({ type: 'authenticate', token: loggedIn.token });
+    expect(await again.next()).toEqual({
+      type: 'logged-in',
+      username: 'alice',
+      displayName: 'Alice Martin',
+    });
+  });
+
+  it('refuses a wrong password without saying whether the user exists', async () => {
+    app.send({ type: 'login', username: 'alice', password: 'wrong password!' });
+    expect(await app.next()).toEqual({ type: 'login-failed', reason: 'invalid' });
+  });
+
+  it('refuses a token after logout', async () => {
+    app.send({ type: 'login', username: 'alice', password: PASSWORD });
+    const loggedIn = await app.next();
+    if (loggedIn.type !== 'logged-in' || !loggedIn.token) throw new Error('login failed');
+    app.send({ type: 'logout' });
+
+    const again = await TestClient.connect(accountServer.port);
+    again.send({ type: 'authenticate', token: loggedIn.token });
+    expect(await again.next()).toEqual({ type: 'login-failed', reason: 'expired' });
+  });
+
+  it('is unavailable on a server without accounts', async () => {
+    viewer.send({ type: 'login', username: 'alice', password: PASSWORD });
+    expect(await viewer.next()).toEqual({ type: 'login-failed', reason: 'unavailable' });
   });
 });
