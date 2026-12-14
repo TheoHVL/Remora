@@ -48,6 +48,7 @@ export const rejectReasonSchema = z.enum([
   'timeout', // the host user did not answer in time
   'rate-limited', // too many attempts
   'host-disconnected',
+  'login-required', // the viewer must be logged in with a technician account
 ]);
 
 /** Why a technician could not log in. */
@@ -68,7 +69,11 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('connect-request'),
     targetId: deviceIdSchema,
     password: z.string().min(1).max(64),
-    viewerName: z.string().trim().min(1).max(64),
+    /**
+     * Only used by a server without technician accounts (tests). Otherwise the host is shown
+     * the name of the viewer's verified account, whatever is sent here.
+     */
+    viewerName: z.string().trim().min(1).max(64).optional(),
   }),
   /** Host answers a pending connection request. */
   z.object({

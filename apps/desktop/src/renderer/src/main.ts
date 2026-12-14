@@ -3,6 +3,7 @@ import {
   normalizeDeviceId,
   parseHostEvent,
   parseInputEvent,
+  type LoginFailure,
   type RejectReason,
   type ServerMessage,
 } from '@remora/shared';
@@ -61,7 +62,14 @@ const ui = {
   targetId: element('target-id', HTMLInputElement),
   targetPassword: element('target-password', HTMLInputElement),
   passwordVisibility: element('password-visibility', HTMLButtonElement),
-  viewerName: element('viewer-name', HTMLInputElement),
+  loginForm: element('login-form', HTMLFormElement),
+  loginUsername: element('login-username', HTMLInputElement),
+  loginPassword: element('login-password', HTMLInputElement),
+  loginButton: element('login-button', HTMLButtonElement),
+  loginMessage: element('login-message', HTMLElement),
+  accountBar: element('account-bar', HTMLElement),
+  accountName: element('account-name', HTMLElement),
+  logoutButton: element('logout-button', HTMLButtonElement),
   connectButton: element('connect-button', HTMLButtonElement),
   cancelButton: element('cancel-button', HTMLButtonElement),
   connectMessage: element('connect-message', HTMLElement),
@@ -104,6 +112,16 @@ let peer: PeerConnection | null = null;
 let hostEncoderStats: EncoderStats | null = null;
 /** Host: STUN/TURN servers received with the pending connection request. */
 let pendingIceServers: RTCIceServer[] = [];
+/** Whether the signaling server is reachable. */
+let online = false;
+/**
+ * Technician: login token and the server it belongs to. Also saved (encrypted) by the main
+ * process, so that the technician stays logged in between launches.
+ */
+let savedLogin: { serverUrl: string; token: string } | null = null;
+const savedLoginLoaded = window.remora.loadLogin().then((login) => {
+  savedLogin = login;
+});
 /** Host side: name of the viewer of the pending request or current session. */
 let viewerName = '';
 /** Viewer side: whether the remote screen has been received during this session. */
@@ -118,7 +136,8 @@ let toolbarPeekTimer: ReturnType<typeof setTimeout> | undefined;
 
 // ---------- Common ----------
 
-function setOnline(online: boolean): void {
+function setOnline(isOnline: boolean): void {
+  online = isOnline;
   setText(ui.status, online ? 'status.online' : 'status.offline');
   ui.status.classList.toggle('status--online', online);
   ui.status.classList.toggle('status--offline', !online);
@@ -324,8 +343,9 @@ window.remora.onEmergencyStop(() => {
 function setWaiting(waiting: boolean): void {
   ui.connectButton.disabled = waiting;
   ui.cancelButton.hidden = !waiting;
-  for (const input of [ui.targetId, ui.targetPassword, ui.viewerName]) input.disabled = waiting;
+  for (const input of [ui.targetId, ui.targetPassword]) input.disabled = waiting;
   ui.passwordVisibility.disabled = waiting;
+  ui.logoutButton.disabled = waiting;
 }
 
 /** Viewer: shows or hides the password typed in the form (to check for a typo). */
@@ -346,7 +366,6 @@ function onSubmit(event: SubmitEvent): void {
   const request = buildConnectRequest({
     targetId: ui.targetId.value,
     password: ui.targetPassword.value,
-    viewerName: ui.viewerName.value,
   });
   if (!request.ok) {
     showConnectMessage(`viewer.${request.error}`);
@@ -447,6 +466,72 @@ function onRejected(reason: RejectReason): void {
   role = 'idle';
   setWaiting(false);
   showConnectMessage(`reject.${reason}`);
+  if (reason === 'login-required') setAccount(null);
+}
+
+// ---------- Technician account ----------
+
+/** Shows the login form, or the account and the connection form once logged in. */
+function setAccount(next: { username: string; displayName: string } | null): void {
+  ui.loginForm.hidden = next !== null;
+  ui.accountBar.hidden = next === null;
+  ui.connectForm.hidden = next === null;
+  if (next) setText(ui.accountName, 'login.loggedInAs', { name: next.displayName });
+}
+
+/** After each (re)connection to the server: logs in again with the token, if any. */
+function authenticateWithSavedLogin(): void {
+  // Only to the server that gave it: a token is never sent to another server.
+  if (savedLogin?.serverUrl === serverUrl()) {
+    signaling.send({ type: 'authenticate', token: savedLogin.token });
+  }
+}
+
+function onLoginSubmit(event: SubmitEvent): void {
+  event.preventDefault();
+  if (!online) {
+    setText(ui.loginMessage, 'login.offline');
+    return;
+  }
+  ui.loginButton.disabled = true;
+  setText(ui.loginMessage, 'login.checking');
+  signaling.send({
+    type: 'login',
+    username: ui.loginUsername.value.trim(),
+    password: ui.loginPassword.value,
+  });
+}
+
+function onLoggedIn(message: Extract<ServerMessage, { type: 'logged-in' }>): void {
+  ui.loginButton.disabled = false;
+  ui.loginPassword.value = ''; // never kept: the token is used from now on
+  clearText(ui.loginMessage);
+  if (message.token) {
+    savedLogin = { serverUrl: serverUrl(), token: message.token };
+    void window.remora.saveLogin(savedLogin);
+  }
+  setAccount({ username: message.username, displayName: message.displayName });
+}
+
+function onLoginFailed(reason: LoginFailure): void {
+  ui.loginButton.disabled = false;
+  if (reason === 'expired') forgetLogin();
+  setAccount(null);
+  setText(ui.loginMessage, `login.${reason}`);
+}
+
+function forgetLogin(): void {
+  savedLogin = null;
+  void window.remora.saveLogin(null);
+}
+
+function logout(): void {
+  if (role !== 'idle') return;
+  signaling.send({ type: 'logout' }); // the server deletes the token
+  forgetLogin();
+  setAccount(null);
+  clearText(ui.loginMessage);
+  clearText(ui.connectMessage);
 }
 
 // ---------- Settings (language and theme) ----------
@@ -509,6 +594,8 @@ function onServerSubmit(event: SubmitEvent): void {
   saveSettings();
   ui.serverUrl.value = url;
   setText(ui.serverMessage, 'settings.serverSaved');
+  // Logged in on the previous server only: the saved token stays tied to it.
+  setAccount(null);
   signaling.setUrl(serverUrl());
 }
 
@@ -534,6 +621,12 @@ function onServerMessage(message: ServerMessage): void {
     case 'session-ended':
       endSession(false);
       break;
+    case 'logged-in':
+      onLoggedIn(message);
+      break;
+    case 'login-failed':
+      onLoginFailed(message.reason);
+      break;
     case 'signal':
       peer?.handleSignal(message.data).catch((error: unknown) => {
         console.error('Invalid WebRTC signal', error);
@@ -546,6 +639,7 @@ const signaling = new SignalingClient(serverUrl(), {
   onOnline() {
     setOnline(true);
     signaling.send({ type: 'register-host' });
+    void savedLoginLoaded.then(authenticateWithSavedLogin);
   },
   onOffline() {
     setOnline(false);
@@ -563,6 +657,8 @@ setPasswordVisible(false);
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);
+ui.loginForm.addEventListener('submit', onLoginSubmit);
+ui.logoutButton.addEventListener('click', logout);
 ui.languageSelect.addEventListener('change', onSettingChange);
 ui.themeSelect.addEventListener('change', onSettingChange);
 ui.serverUrl.placeholder = DEFAULT_SERVER_URL;

@@ -3,17 +3,31 @@
  *   node apps/server/dist/cli.js create-user <username> "<Display name>"
  *   node apps/server/dist/cli.js list-users
  *   node apps/server/dist/cli.js delete-user <username>
+ *   node apps/server/dist/cli.js list-sessions [count]
  * The password is typed without being shown, never given on the command line (it would stay
  * in the shell history and be visible to other users with `ps`).
  */
 import { createInterface } from 'node:readline';
 import { Accounts } from './accounts.js';
 import { databasePathFromEnv, openDatabase } from './database.js';
+import { SessionLog, type SessionEntry } from './session-log.js';
 
 const USAGE = `Usage:
   cli.js create-user <username> "<Display name>"
   cli.js list-users
-  cli.js delete-user <username>`;
+  cli.js delete-user <username>
+  cli.js list-sessions [count]`;
+
+/** One line of the session log: start (UTC), duration, technician, device. */
+function formatSession(entry: SessionEntry): string {
+  const start = new Date(entry.startedAt).toISOString().slice(0, 16).replace('T', ' ');
+  let duration = 'running or interrupted';
+  if (entry.endedAt !== null) {
+    const minutes = Math.round((entry.endedAt - entry.startedAt) / 60_000);
+    duration = `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+  }
+  return `${start} UTC\t${duration}\t${entry.username}\t${entry.hostId}`;
+}
 
 /** Lines of piped input (scripts, tests), read one after the other. */
 let pipedLines: AsyncIterator<string> | null = null;
@@ -97,6 +111,14 @@ async function main(args: string[]): Promise<number> {
           return 1;
         }
         console.log(`User "${username}" deleted and logged out everywhere.`);
+        return 0;
+      }
+      case 'list-sessions': {
+        const count = rest[0] === undefined ? 20 : Number(rest[0]);
+        if (!Number.isInteger(count) || count < 1 || rest.length > 1) break;
+        const entries = new SessionLog(db).recent(count);
+        if (entries.length === 0) console.log('No sessions.');
+        for (const entry of entries) console.log(formatSession(entry));
         return 0;
       }
     }

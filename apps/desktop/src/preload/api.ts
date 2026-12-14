@@ -17,6 +17,10 @@ export interface RemoraApi {
    * shortcut works (another app may already use these keys).
    */
   setHostSession(active: boolean): Promise<boolean>;
+  /** Technician login saved at the last launch, with the server it belongs to. */
+  loadLogin(): Promise<{ serverUrl: string; token: string } | null>;
+  /** Saves the login token, encrypted by the system. `null` forgets it. */
+  saveLogin(login: { serverUrl: string; token: string } | null): Promise<void>;
   /** Host side: called when the user pressed the emergency shortcut. */
   onEmergencyStop(listener: () => void): void;
   /** Host side: reproduces one mouse or keyboard event received from the viewer. */

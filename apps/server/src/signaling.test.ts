@@ -3,6 +3,7 @@ import { WebSocket } from 'ws';
 import { parseServerMessage, type ClientMessage, type ServerMessage } from '@remora/shared';
 import { Accounts } from './accounts.js';
 import { openDatabase } from './database.js';
+import { SessionLog } from './session-log.js';
 import { startSignalingServer, type SignalingServer } from './signaling.js';
 
 /** A fake desktop app: sends messages and waits for the server's answers, in order. */
@@ -281,5 +282,64 @@ describe('technician login', () => {
   it('is unavailable on a server without accounts', async () => {
     viewer.send({ type: 'login', username: 'alice', password: PASSWORD });
     expect(await viewer.next()).toEqual({ type: 'login-failed', reason: 'unavailable' });
+  });
+});
+
+describe('sessions with technician accounts', () => {
+  const PASSWORD = 'correct horse battery';
+  let accountServer: SignalingServer;
+  let sessionLog: SessionLog;
+  let accountHost: TestClient;
+  let technician: TestClient;
+  let accountHostId: string;
+
+  beforeEach(async () => {
+    const db = openDatabase(':memory:');
+    const accounts = new Accounts(db);
+    sessionLog = new SessionLog(db);
+    await accounts.createUser('alice', 'Alice Martin', PASSWORD);
+    accountServer = await startSignalingServer(0, { accounts, sessionLog });
+    accountHost = await TestClient.connect(accountServer.port);
+    technician = await TestClient.connect(accountServer.port);
+    accountHost.send({ type: 'register-host' });
+    const registered = await accountHost.next();
+    if (registered.type !== 'registered') throw new Error('Host registration failed');
+    accountHostId = registered.id;
+  });
+
+  afterEach(async () => {
+    await accountServer.close();
+  });
+
+  async function logIn(): Promise<void> {
+    technician.send({ type: 'login', username: 'alice', password: PASSWORD });
+    expect((await technician.next()).type).toBe('logged-in');
+  }
+
+  it('refuses a connection request before login', async () => {
+    technician.send({ type: 'connect-request', targetId: accountHostId, password: 'secret' });
+    expect(await technician.next()).toEqual({ type: 'rejected', reason: 'login-required' });
+  });
+
+  it("shows the host the account's name, not the name sent by the app", async () => {
+    await logIn();
+    technician.send({ ...request(), targetId: accountHostId, viewerName: 'Microsoft Support' });
+    const message = await accountHost.next();
+    expect(message.type === 'connect-request' && message.viewerName).toBe('Alice Martin');
+  });
+
+  it('records who controlled which device, and when the session ended', async () => {
+    await logIn();
+    technician.send({ ...request(), targetId: accountHostId });
+    await accountHost.next();
+    accountHost.send({ type: 'connect-response', accepted: true });
+    await technician.next();
+
+    expect(sessionLog.recent(10)).toMatchObject([
+      { username: 'alice', hostId: accountHostId, endedAt: null },
+    ]);
+    technician.send({ type: 'end-session' });
+    expect(await accountHost.next()).toEqual({ type: 'session-ended' });
+    expect(sessionLog.recent(10)[0]?.endedAt).toEqual(expect.any(Number));
   });
 });

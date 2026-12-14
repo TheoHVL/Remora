@@ -21,6 +21,17 @@ const SCHEMA = `
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at INTEGER NOT NULL
   );
+
+  -- Who took control of which device. The username is copied: the entry stays readable if
+  -- the account is deleted (user_id then becomes NULL).
+  CREATE TABLE IF NOT EXISTS sessions_log (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    username   TEXT    NOT NULL,
+    host_id    TEXT    NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at   INTEGER
+  );
 `;
 
 /** Where the database file is: `DATABASE_PATH`, or `data/remora.db` next to where it runs. */

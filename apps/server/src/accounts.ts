@@ -4,9 +4,13 @@ import { hash, verify } from '@node-rs/argon2';
 
 /** How long a technician stays logged in without typing the password again. */
 export const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-/** Failed logins allowed per account in the window below (brute-force protection). */
-const MAX_FAILED_LOGINS = 5;
-const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+/**
+ * Failed logins allowed per account in the window below (brute-force protection). Lenient for
+ * a technician who mistypes: with passwords of 12 characters or more, about 3,000 guesses a
+ * day are far too few to find one.
+ */
+const MAX_FAILED_LOGINS = 10;
+const FAILED_LOGIN_WINDOW_MS = 5 * 60 * 1000;
 
 export const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/i;
 export const MIN_PASSWORD_LENGTH = 12;

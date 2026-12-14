@@ -94,7 +94,49 @@
 
       <section class="card">
         <h2 data-i18n="viewer.title"></h2>
-        <form id="connect-form" class="form">
+
+        <!-- Only technicians with an account (created on the server) can take control -->
+        <form id="login-form" class="form">
+          <p class="hint" data-i18n="login.hint"></p>
+          <label for="login-username" data-i18n="login.username"></label>
+          <input
+            id="login-username"
+            class="input"
+            autocomplete="username"
+            maxlength="64"
+            required
+          />
+          <label for="login-password" data-i18n="login.password"></label>
+          <input
+            id="login-password"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            maxlength="200"
+            required
+          />
+          <div class="form-actions">
+            <button
+              id="login-button"
+              type="submit"
+              class="button"
+              data-i18n="login.submit"
+            ></button>
+          </div>
+          <p id="login-message" class="message" role="status"></p>
+        </form>
+
+        <div id="account-bar" class="account-bar" hidden>
+          <span id="account-name"></span>
+          <button
+            id="logout-button"
+            type="button"
+            class="button button--secondary"
+            data-i18n="login.logout"
+          ></button>
+        </div>
+
+        <form id="connect-form" class="form" hidden>
           <label for="target-id" data-i18n="viewer.idLabel"></label>
           <input
             id="target-id"
@@ -134,9 +176,6 @@
               </svg>
             </button>
           </div>
-
-          <label for="viewer-name" data-i18n="viewer.nameLabel"></label>
-          <input id="viewer-name" class="input" autocomplete="off" maxlength="64" required />
 
           <div class="form-actions">
             <button
