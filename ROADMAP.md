@@ -157,13 +157,13 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 
 Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
-- ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Tables `sessions_log` (journal) et `devices` (ID permanent) à venir.
+- ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Table `devices` (ID permanent) après la v1.
 - ✅ Connexion technicien par le WebSocket : mot de passe haché avec argon2id, puis **jeton de session** de 7 jours (stocké haché, révocable : plus simple et plus sûr qu'un JWT ici). Blocage du compte après 5 échecs en 15 minutes.
-- 🟥 Seul un **technicien connecté** peut lancer une demande de connexion
+- ✅ Seul un **technicien connecté** peut lancer une demande de connexion. L'appli garde le jeton chiffré par le système (DPAPI, Trousseau macOS, Secret Service sous Linux), et ne l'envoie qu'au serveur qui l'a donné.
 - ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** (⌘⌥Q sur macOS) coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
-- 🟥 Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
+- ✅ Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
 - ⏸️ Reporté après la v1 : **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
-- 🟥 **Journal des sessions** : qui, quel poste, début, fin, durée
+- ✅ **Journal des sessions** : qui, quel poste, début, fin, durée (`list-sessions`)
 - ✅ Gestion des comptes en ligne de commande sur le serveur : `create-user`, `list-users`, `delete-user`
 
 ---
@@ -268,7 +268,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 | Offre d'hébergement gratuit indisponible ou inscription refusée                             | Pas de démo par Internet        | Azure for Students, compte créé avant la phase 2                   |
 | Installateurs non signés bloqués sur des postes verrouillés (politique d'entreprise)        | Installation impossible         | Documenter, demander l'accord du service informatique concerné     |
 | Appli exposée sur Internet = cible d'attaques                                               | Sécurité                        | Comptes obligatoires, limites de tentatives, consentement, journal |
-| Nom du technicien saisi librement (usurpation, faux support)                                | Confiance de la personne aidée  | Nom issu du compte vérifié (phase 3)                               |
+| Nom du technicien saisi librement (usurpation, faux support)                                | Confiance de la personne aidée  | ✅ Nom issu du compte vérifié (phase 3)                            |
 | Le serveur de signalisation pourrait remplacer les clés WebRTC (attaque de l'intermédiaire) | Confidentialité                 | 🟨 Afficher un code de vérification identique sur les deux postes  |
 
 ---

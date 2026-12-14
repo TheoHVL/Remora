@@ -18,7 +18,7 @@ export function decideConnectRequest(options: {
 }
 
 /** Why the viewer's form cannot be sent. */
-export type FormError = 'invalid-id' | 'missing-password' | 'missing-name';
+export type FormError = 'invalid-id' | 'missing-password';
 
 /**
  * Builds the connection request from what the viewer typed, and validates it with the
@@ -27,18 +27,16 @@ export type FormError = 'invalid-id' | 'missing-password' | 'missing-name';
 export function buildConnectRequest(form: {
   targetId: string;
   password: string;
-  viewerName: string;
 }): { ok: true; message: ClientMessage } | { ok: false; error: FormError } {
   const result = clientMessageSchema.safeParse({
     type: 'connect-request',
     targetId: normalizeDeviceId(form.targetId),
     password: form.password,
-    viewerName: form.viewerName,
+    // No name: the server shows the host the name of the technician's verified account.
   });
   if (result.success) return { ok: true, message: result.data };
 
   const field = result.error.issues[0]?.path[0];
   if (field === 'password') return { ok: false, error: 'missing-password' };
-  if (field === 'viewerName') return { ok: false, error: 'missing-name' };
   return { ok: false, error: 'invalid-id' };
 }

@@ -22,6 +22,12 @@ const api: RemoraApi = {
   setHostSession(active) {
     return ipcRenderer.invoke('host-session', active) as Promise<boolean>;
   },
+  loadLogin() {
+    return ipcRenderer.invoke('load-login') as Promise<{ serverUrl: string; token: string } | null>;
+  },
+  saveLogin(login) {
+    return ipcRenderer.invoke('save-login', login) as Promise<void>;
+  },
   onEmergencyStop(listener) {
     ipcRenderer.on('emergency-stop', () => {
       listener();

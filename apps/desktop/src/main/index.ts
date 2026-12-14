@@ -1,9 +1,11 @@
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   app,
   BrowserWindow,
   desktopCapturer,
   globalShortcut,
+  safeStorage,
   ipcMain,
   Menu,
   Notification,
@@ -264,6 +266,68 @@ ipcMain.handle('host-session', (event, active: unknown): boolean => {
 ipcMain.on('remote-control', (event, enabled: unknown) => {
   if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
   setRemoteControl(enabled);
+});
+
+/**
+ * Technician login token, kept between launches. Encrypted with the system's keychain
+ * (Windows DPAPI, macOS Keychain, Linux Secret Service) so that another program reading the
+ * file can't reuse it. Saved with the server it belongs to: it is never sent to another one.
+ */
+const tokenFile = () => join(app.getPath('userData'), 'login-token.bin');
+
+/**
+ * Whether the system can really protect the token. On Linux without a keychain, Electron
+ * falls back to a fixed key ("basic_text"): the token is then not written to disk at all.
+ */
+async function canEncrypt(): Promise<boolean> {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return false;
+  return process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text';
+}
+
+interface SavedLogin {
+  serverUrl: string;
+  token: string;
+}
+
+ipcMain.handle('load-login', async (event): Promise<SavedLogin | null> => {
+  if (!isFromMainWindow(event) || !(await canEncrypt())) return null;
+  try {
+    const { result } = await safeStorage.decryptStringAsync(await readFile(tokenFile()));
+    const saved: unknown = JSON.parse(result);
+    if (
+      typeof saved === 'object' &&
+      saved !== null &&
+      'serverUrl' in saved &&
+      'token' in saved &&
+      typeof saved.serverUrl === 'string' &&
+      typeof saved.token === 'string'
+    ) {
+      return { serverUrl: saved.serverUrl, token: saved.token };
+    }
+  } catch {
+    // No saved login yet, or unreadable (e.g. keychain reset): the technician logs in again.
+  }
+  return null;
+});
+
+// `null` forgets the saved login (logout, expired token).
+ipcMain.handle('save-login', async (event, login: unknown): Promise<void> => {
+  if (!isFromMainWindow(event)) return;
+  if (
+    typeof login === 'object' &&
+    login !== null &&
+    'serverUrl' in login &&
+    'token' in login &&
+    typeof login.serverUrl === 'string' &&
+    typeof login.token === 'string'
+  ) {
+    // Without a keychain, the token is not written to disk: only kept until the app closes.
+    if (!(await canEncrypt())) return;
+    const data = JSON.stringify({ serverUrl: login.serverUrl, token: login.token });
+    await writeFile(tokenFile(), await safeStorage.encryptStringAsync(data), { mode: 0o600 });
+  } else if (login === null) {
+    await rm(tokenFile(), { force: true });
+  }
 });
 
 void app.whenReady().then(() => {

@@ -1,6 +1,7 @@
 import { PROTOCOL_VERSION } from '@remora/shared';
 import { Accounts } from './accounts.js';
 import { databasePathFromEnv, openDatabase } from './database.js';
+import { SessionLog } from './session-log.js';
 import { startSignalingServer } from './signaling.js';
 import { turnConfigFromEnv } from './turn-credentials.js';
 
@@ -10,7 +11,9 @@ const databasePath = databasePathFromEnv(process.env);
 const db = openDatabase(databasePath);
 const accounts = new Accounts(db);
 
-const server = await startSignalingServer(port, { turn, accounts });
+const sessionLog = new SessionLog(db);
+
+const server = await startSignalingServer(port, { turn, accounts, sessionLog });
 console.log(
   `Remora signaling server (protocol v${PROTOCOL_VERSION}) listening on port ${server.port}`,
 );

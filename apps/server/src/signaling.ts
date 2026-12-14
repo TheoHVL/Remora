@@ -9,6 +9,7 @@ import {
   type ServerMessage,
 } from '@remora/shared';
 import type { Accounts, User } from './accounts.js';
+import type { SessionLog } from './session-log.js';
 import { createIceServers, type TurnConfig } from './turn-credentials.js';
 
 /** Connection attempts allowed per client and per minute (brute-force protection). */
@@ -35,6 +36,8 @@ interface Client {
   user: User | null;
   /** Token of that login, deleted on logout. */
   token: string | null;
+  /** Entry of the current session in the session log (on both peers). */
+  sessionLogId: number | null;
   isAlive: boolean;
 }
 
@@ -47,8 +50,13 @@ export interface SignalingServer {
 export interface SignalingOptions {
   /** STUN/TURN settings. `null` (default): no relay, direct connections only. */
   turn?: TurnConfig | null;
-  /** Technician accounts. `null` (default): logging in is not available. */
+  /**
+   * Technician accounts. When given, only logged-in technicians can send connection requests.
+   * `null` (default): no accounts, anyone can (tests).
+   */
   accounts?: Accounts | null;
+  /** Where sessions are recorded. `null` (default): not recorded. */
+  sessionLog?: SessionLog | null;
 }
 
 export function startSignalingServer(
@@ -57,6 +65,7 @@ export function startSignalingServer(
 ): Promise<SignalingServer> {
   const turn = options.turn ?? null;
   const accounts = options.accounts ?? null;
+  const sessionLog = options.sessionLog ?? null;
   const wss = new WebSocketServer({ port, maxPayload: MAX_PAYLOAD_BYTES });
   const clients = new Map<WebSocket, Client>();
   const hosts = new Map<DeviceId, Client>();
@@ -94,8 +103,11 @@ export function startSignalingServer(
   function endSession(client: Client): void {
     const peer = client.peer;
     if (!peer) return;
+    if (client.sessionLogId !== null) sessionLog?.end(client.sessionLogId);
     client.peer = null;
     peer.peer = null;
+    client.sessionLogId = null;
+    peer.sessionLogId = null;
     send(peer, { type: 'session-ended' });
   }
 
@@ -109,6 +121,10 @@ export function startSignalingServer(
       }
 
       case 'connect-request': {
+        if (accounts && !client.user) {
+          reject(client, 'login-required');
+          return;
+        }
         if (isRateLimited(client)) {
           reject(client, 'rate-limited');
           return;
@@ -133,7 +149,8 @@ export function startSignalingServer(
         send(host, {
           type: 'connect-request',
           password: message.password,
-          viewerName: message.viewerName,
+          // From the verified account: a scammer can't pretend to be someone else's support.
+          viewerName: client.user?.displayName ?? message.viewerName ?? '?',
           ...iceServersField(),
         });
         break;
@@ -148,6 +165,11 @@ export function startSignalingServer(
         if (message.accepted) {
           client.peer = viewer;
           viewer.peer = client;
+          if (sessionLog && viewer.user && client.hostId) {
+            const id = sessionLog.start(viewer.user, client.hostId);
+            client.sessionLogId = id;
+            viewer.sessionLogId = id;
+          }
           send(viewer, { type: 'accepted', ...iceServersField() });
         } else {
           reject(viewer, message.reason ?? 'declined');
@@ -264,6 +286,7 @@ export function startSignalingServer(
       attempts: [],
       user: null,
       token: null,
+      sessionLogId: null,
       isAlive: true,
     };
     clients.set(socket, client);

@@ -48,6 +48,14 @@ npm run dev:desktop    # application de bureau, en mode développement
 npm test               # tests unitaires et d'intégration
 ```
 
+Pour prendre le contrôle d'un poste, il faut un **compte technicien** sur le serveur. En développement, créer un compte local (le mot de passe est demandé, 12 caractères minimum) :
+
+```bash
+npm run server-cli -- create-user alice "Alice Martin"
+```
+
+Autres commandes : `list-users`, `delete-user <identifiant>`, `list-sessions` (journal des sessions). La base de données est créée dans `apps/server/data/`, ignorée par Git. Sur le serveur en production, voir [docs/deploiement.md](docs/deploiement.md#7-comptes-techniciens).
+
 L'application se connecte par défaut à `ws://localhost:8080`. Une autre adresse peut être choisie dans **Réglages → Serveur** (par exemple `ws://192.168.1.9:8080` sur un réseau local, ou `wss://…` pour un serveur sur Internet), ou fixée au moment du build avec la variable `VITE_SIGNALING_URL`.
 
 ### Installateurs

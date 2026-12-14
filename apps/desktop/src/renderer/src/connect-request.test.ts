@@ -34,16 +34,15 @@ describe('decideConnectRequest', () => {
 });
 
 describe('buildConnectRequest', () => {
-  const form = { targetId: '123 456 789', password: 'k7m2xq9a', viewerName: '  IT support ' };
+  const form = { targetId: '123 456 789', password: 'k7m2xq9a' };
 
-  it('normalizes the ID and trims the name', () => {
+  it('normalizes the ID', () => {
     expect(buildConnectRequest(form)).toEqual({
       ok: true,
       message: {
         type: 'connect-request',
         targetId: '123456789',
         password: 'k7m2xq9a',
-        viewerName: 'IT support',
       },
     });
   });
@@ -59,13 +58,6 @@ describe('buildConnectRequest', () => {
     expect(buildConnectRequest({ ...form, password: '' })).toEqual({
       ok: false,
       error: 'missing-password',
-    });
-  });
-
-  it('rejects a name made only of spaces', () => {
-    expect(buildConnectRequest({ ...form, viewerName: '   ' })).toEqual({
-      ok: false,
-      error: 'missing-name',
     });
   });
 });

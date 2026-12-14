@@ -167,7 +167,13 @@ docker compose exec server node apps/server/dist/cli.js list-users
 docker compose exec server node apps/server/dist/cli.js delete-user alice
 ```
 
-Les comptes sont stockés dans une base SQLite, dans le volume Docker `server_data` : ils sont conservés lors des mises à jour et des redémarrages. `docker compose down -v` supprimerait ce volume, et donc tous les comptes.
+**Journal des sessions** (qui a pris le contrôle de quel poste, quand et combien de temps ; les 20 dernières par défaut, heures en UTC) :
+
+```bash
+docker compose exec server node apps/server/dist/cli.js list-sessions 50
+```
+
+Les comptes et le journal sont stockés dans une base SQLite, dans le volume Docker `server_data` : ils sont conservés lors des mises à jour et des redémarrages. `docker compose down -v` supprimerait ce volume, et donc tous les comptes et le journal.
 
 ## 8. Mettre à jour
 

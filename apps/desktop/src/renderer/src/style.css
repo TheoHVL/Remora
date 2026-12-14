@@ -189,6 +189,21 @@ body {
   color: #ffffff;
 }
 
+.account-bar .button {
+  white-space: nowrap;
+}
+
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
 .message {
   min-height: 1.2em;
   margin: 12px 0 0;
