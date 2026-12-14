@@ -42,7 +42,7 @@ const en = {
   'login.logout': 'Log out',
   'login.offline': 'The server is offline. Try again once it is back.',
   'login.invalid': 'Wrong username or password.',
-  'login.rate-limited': 'Too many failed attempts. Try again in 15 minutes.',
+  'login.rate-limited': 'Too many failed attempts. Try again in 5 minutes.',
   'login.expired': 'Your login has expired. Log in again.',
   'login.unavailable': 'This server has no technician accounts.',
 
@@ -125,7 +125,7 @@ const fr: Record<keyof typeof en, string> = {
   'login.logout': 'Déconnexion',
   'login.offline': 'Le serveur est hors ligne. Réessayez quand il sera revenu.',
   'login.invalid': 'Identifiant ou mot de passe incorrect.',
-  'login.rate-limited': 'Trop de tentatives échouées. Réessayez dans 15 minutes.',
+  'login.rate-limited': 'Trop de tentatives échouées. Réessayez dans 5 minutes.',
   'login.expired': 'Votre connexion a expiré. Reconnectez-vous.',
   'login.unavailable': "Ce serveur n'a pas de comptes techniciens.",
 

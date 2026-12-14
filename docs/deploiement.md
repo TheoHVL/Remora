@@ -204,7 +204,7 @@ Les services redémarrent seuls après un plantage ou un redémarrage de la VM (
 - **Ports** : seuls 22, 80, 443, 3478 et la plage de relais sont ouverts. Le serveur de signalisation n'est pas exposé directement.
 - **Conteneur `server`** : utilisateur non-root, système de fichiers en lecture seule, aucun privilège Linux.
 - **coturn** : quotas de connexions, relais interdit vers les réseaux privés et locaux (empêche d'atteindre le réseau interne de la VM).
-- **Comptes techniciens** : mots de passe hachés avec argon2id (jamais stockés en clair). Après connexion, l'appli reçoit un jeton valable 7 jours ; seule son empreinte SHA-256 est stockée. Après 5 échecs en 15 minutes, le compte est bloqué pendant 15 minutes, et un même poste ne peut pas faire plus de 5 tentatives par minute.
+- **Comptes techniciens** : mots de passe hachés avec argon2id (jamais stockés en clair). Après connexion, l'appli reçoit un jeton valable 7 jours ; seule son empreinte SHA-256 est stockée. Après 10 échecs en 5 minutes, le compte est bloqué pendant 5 minutes, et un même poste ne peut pas faire plus de 5 tentatives par minute.
 - **Identifiants TURN temporaires** : aucun mot de passe fixe n'existe. Pour chaque session, le serveur de signalisation calcule un identifiant qui expire au bout de 12 heures (nom = date d'expiration, mot de passe = HMAC-SHA1 du nom avec le secret partagé), que coturn vérifie avec le même secret. Ces identifiants ne sont envoyés qu'aux deux applis d'une session en cours de mise en relation, et le secret ne quitte jamais le serveur.
 - **Mises à jour** : correctifs de sécurité d'Ubuntu installés automatiquement. Les images Docker sont mises à jour à chaque `docker compose up -d --build` après un changement de version dans `docker-compose.yml`.
 

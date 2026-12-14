@@ -52,13 +52,13 @@ describe('login', () => {
     expect(await accounts.login('nobody', PASSWORD)).toEqual({ ok: false, reason: 'invalid' });
   });
 
-  it('blocks an account after 5 failures, even with the right password', async () => {
-    for (let i = 0; i < 5; i++) await accounts.login('alice', 'wrong password!');
+  it('blocks an account after 10 failures, even with the right password', async () => {
+    for (let i = 0; i < 10; i++) await accounts.login('alice', 'wrong password!');
     expect(await accounts.login('alice', PASSWORD)).toEqual({
       ok: false,
       reason: 'rate-limited',
     });
-    now += 15 * 60 * 1000; // the block only lasts 15 minutes
+    now += 5 * 60 * 1000; // the block only lasts 5 minutes
     expect((await accounts.login('alice', PASSWORD)).ok).toBe(true);
   });
 });

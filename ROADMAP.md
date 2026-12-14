@@ -158,7 +158,7 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
 - ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Table `devices` (ID permanent) après la v1.
-- ✅ Connexion technicien par le WebSocket : mot de passe haché avec argon2id, puis **jeton de session** de 7 jours (stocké haché, révocable : plus simple et plus sûr qu'un JWT ici). Blocage du compte après 5 échecs en 15 minutes.
+- ✅ Connexion technicien par le WebSocket : mot de passe haché avec argon2id, puis **jeton de session** de 7 jours (stocké haché, révocable : plus simple et plus sûr qu'un JWT ici). Blocage du compte pendant 5 minutes après 10 échecs.
 - ✅ Seul un **technicien connecté** peut lancer une demande de connexion. L'appli garde le jeton chiffré par le système (DPAPI, Trousseau macOS, Secret Service sous Linux), et ne l'envoie qu'au serveur qui l'a donné.
 - ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** (⌘⌥Q sur macOS) coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
 - ✅ Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
