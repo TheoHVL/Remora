@@ -30,6 +30,14 @@ app.setName('Remora');
 // Windows: notifications are attributed to this identifier (otherwise to Electron).
 if (process.platform === 'win32') app.setAppUserModelId('app.remora.desktop');
 
+// The host shares its screen while its own window is covered or minimized. By default,
+// Chromium then treats the page as hidden and slows it down (Windows detects covered windows
+// by itself), which made the shared screen drop to 1-5 images per second. A remote desktop
+// app must keep working at full speed in that state.
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+
 /** The app's only window (null until created, or after it was closed). */
 let mainWindow: BrowserWindow | null = null;
 
