@@ -29,6 +29,11 @@ RUN npm ci --omit=dev --workspace @remora/server --workspace @remora/shared \
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/server/dist apps/server/dist
 
+# Technician accounts: a volume is mounted here (see docker-compose.yml). Created owned by
+# `node`, so that the new volume is writable by the server, which doesn't run as root.
+RUN mkdir /data && chown node:node /data
+ENV DATABASE_PATH=/data/remora.db
+
 # Never run as root inside the container.
 USER node
 EXPOSE 8080

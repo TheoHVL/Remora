@@ -8,6 +8,7 @@ import {
   type RejectReason,
   type ServerMessage,
 } from '@remora/shared';
+import type { Accounts, User } from './accounts.js';
 import { createIceServers, type TurnConfig } from './turn-credentials.js';
 
 /** Connection attempts allowed per client and per minute (brute-force protection). */
@@ -28,8 +29,12 @@ interface Client {
   pendingViewer: Client | null;
   /** Viewer side: host that has been asked. */
   pendingHost: Client | null;
-  /** Timestamps of recent connection attempts. */
+  /** Timestamps of recent connection and login attempts. */
   attempts: number[];
+  /** Technician account this app is logged in with, if any. */
+  user: User | null;
+  /** Token of that login, deleted on logout. */
+  token: string | null;
   isAlive: boolean;
 }
 
@@ -42,6 +47,8 @@ export interface SignalingServer {
 export interface SignalingOptions {
   /** STUN/TURN settings. `null` (default): no relay, direct connections only. */
   turn?: TurnConfig | null;
+  /** Technician accounts. `null` (default): logging in is not available. */
+  accounts?: Accounts | null;
 }
 
 export function startSignalingServer(
@@ -49,6 +56,7 @@ export function startSignalingServer(
   options: SignalingOptions = {},
 ): Promise<SignalingServer> {
   const turn = options.turn ?? null;
+  const accounts = options.accounts ?? null;
   const wss = new WebSocketServer({ port, maxPayload: MAX_PAYLOAD_BYTES });
   const clients = new Map<WebSocket, Client>();
   const hosts = new Map<DeviceId, Client>();
@@ -169,7 +177,64 @@ export function startSignalingServer(
       case 'ping':
         send(client, { type: 'pong' });
         break;
+
+      case 'login':
+        void login(client, message.username, message.password);
+        break;
+
+      case 'authenticate': {
+        if (!accounts) {
+          send(client, { type: 'login-failed', reason: 'unavailable' });
+          return;
+        }
+        if (isRateLimited(client)) {
+          send(client, { type: 'login-failed', reason: 'rate-limited' });
+          return;
+        }
+        const user = accounts.authenticate(message.token);
+        client.user = user;
+        client.token = user ? message.token : null;
+        send(
+          client,
+          user
+            ? { type: 'logged-in', username: user.username, displayName: user.displayName }
+            : { type: 'login-failed', reason: 'expired' },
+        );
+        break;
+      }
+
+      case 'logout':
+        if (client.token) accounts?.logout(client.token);
+        client.user = null;
+        client.token = null;
+        break;
     }
+  }
+
+  /** Checking a password is slow on purpose (argon2id): done without blocking other apps. */
+  async function login(client: Client, username: string, password: string): Promise<void> {
+    if (!accounts) {
+      send(client, { type: 'login-failed', reason: 'unavailable' });
+      return;
+    }
+    if (isRateLimited(client)) {
+      send(client, { type: 'login-failed', reason: 'rate-limited' });
+      return;
+    }
+    const result = await accounts.login(username, password);
+    if (!result.ok) {
+      send(client, { type: 'login-failed', reason: result.reason });
+      return;
+    }
+    client.user = result.user;
+    client.token = result.token;
+    send(client, {
+      type: 'logged-in',
+      username: result.user.username,
+      displayName: result.user.displayName,
+      token: result.token,
+      expiresAt: result.expiresAt,
+    });
   }
 
   function handleClose(client: Client): void {
@@ -197,6 +262,8 @@ export function startSignalingServer(
       pendingViewer: null,
       pendingHost: null,
       attempts: [],
+      user: null,
+      token: null,
       isAlive: true,
     };
     clients.set(socket, client);
