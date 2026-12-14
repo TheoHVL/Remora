@@ -11,6 +11,14 @@ export interface RemoraApi {
   clearAttention(): void;
   /** Host side: lets (or stops letting) the viewer's input act on this computer. */
   setRemoteControl(enabled: boolean): void;
+  /**
+   * Host side: this computer starts or stops being shared. While shared, the emergency
+   * shortcut (Ctrl+Alt+Q, ⌘⌥Q on macOS) ends the session. Resolves to whether the
+   * shortcut works (another app may already use these keys).
+   */
+  setHostSession(active: boolean): Promise<boolean>;
+  /** Host side: called when the user pressed the emergency shortcut. */
+  onEmergencyStop(listener: () => void): void;
   /** Host side: reproduces one mouse or keyboard event received from the viewer. */
   sendInput(event: InputEvent): void;
   /**

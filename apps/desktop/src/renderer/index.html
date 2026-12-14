@@ -12,7 +12,10 @@
   <body>
     <!-- Always visible on the controlled device while a session is running -->
     <div id="host-banner" class="banner" hidden>
-      <span><span id="host-banner-icon">🔴</span> <span id="host-banner-text"></span></span>
+      <span>
+        <span id="host-banner-icon">🔴</span> <span id="host-banner-text"></span>
+        <span id="host-shortcut" class="banner-hint" hidden></span>
+      </span>
       <div class="banner-actions">
         <button id="control-toggle" class="button button--ghost" aria-pressed="true"></button>
         <button id="host-end" class="button button--danger" data-i18n="session.end"></button>

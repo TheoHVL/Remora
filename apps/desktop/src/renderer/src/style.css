@@ -205,6 +205,12 @@ body {
   font-weight: 600;
 }
 
+.banner-hint {
+  margin-left: 12px;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
 .banner--pending {
   background: #d97706;
 }

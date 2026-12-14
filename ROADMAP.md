@@ -160,7 +160,7 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 - 🟥 Base SQLite : tables `users`, `devices`, `sessions_log`
 - 🟥 API : connexion technicien (argon2id + JWT), création de comptes par un admin
 - 🟥 Seul un **technicien connecté** peut lancer une demande de connexion
-- 🟥 **Déconnexion d'urgence** côté hôte : raccourci clavier global qui coupe la session immédiatement, même si le technicien a la souris
+- ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** (⌘⌥Q sur macOS) coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
 - 🟥 Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
 - 🟧 **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
 - 🟥 **Journal des sessions** : qui, quel poste, début, fin, durée
