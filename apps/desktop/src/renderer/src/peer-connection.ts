@@ -2,10 +2,10 @@ import type { SignalData } from '@remora/shared';
 import { withTimeout } from './timeout.js';
 
 /**
- * Largest picture sent. Remote support doesn't need more, and on slow computers (no hardware
- * encoder) encoding fewer pixels is what keeps the video smooth. The aspect ratio is kept.
+ * Largest picture sent: common screens (up to 1920×1080) keep their text sharp, larger ones
+ * (2K, 4K) are scaled down so that the encoder isn't overloaded. The aspect ratio is kept.
  */
-const MAX_CAPTURE = { width: 1280, height: 720, frameRate: 30 };
+const MAX_CAPTURE = { width: 1920, height: 1080, frameRate: 30 };
 /** Time left to the user to answer the system's screen sharing dialog. */
 const CAPTURE_TIMEOUT_MS = 60_000;
 

@@ -263,7 +263,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 | Permissions macOS (Accessibilité, Enregistrement de l'écran)                                | Appli « muette » sur Mac        | Écran d'aide qui guide l'utilisateur                               |
 | Anciennes versions de macOS (Node.js et Electron récents refusent de démarrer)              | Mac anciens non supportés       | Documenter les versions minimales, tester sur un Mac récent        |
 | Écrans UAC / appli lancée en admin, Gestionnaire des tâches (Windows)                       | Impossible de cliquer dessus    | Documenter. Un service Windows est hors périmètre.                 |
-| Capture d'écran très lente sur certains PC Windows (0 à 5 images/s, même dans Edge)         | Image saccadée                  | Résolution plafonnée à 1280×720, diagnostic de la capture affiché  |
+| Capture d'écran très lente sur certains PC Windows (0 à 5 images/s, même dans Edge)         | Image saccadée                  | Documenter, diagnostic de la capture affiché au technicien         |
 | TypeScript 7 pas encore supporté par typescript-eslint                                      | Outils de qualité inutilisables | Rester sur TypeScript 6 et migrer quand l'écosystème suivra        |
 | Offre d'hébergement gratuit indisponible ou inscription refusée                             | Pas de démo par Internet        | Azure for Students, compte créé avant la phase 2                   |
 | Installateurs non signés bloqués sur des postes verrouillés (politique d'entreprise)        | Installation impossible         | Documenter, demander l'accord du service informatique concerné     |
