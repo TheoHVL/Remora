@@ -42,6 +42,14 @@ export const inputEventSchema = z.discriminatedUnion('type', [
 export const hostEventSchema = z.discriminatedUnion('type', [
   /** Whether the host currently lets the viewer control the mouse and keyboard. */
   z.object({ type: z.literal('control-mode'), allowed: z.boolean() }),
+  /** How the host's video encoder is doing, shown in the viewer's diagnostic panel. */
+  z.object({
+    type: z.literal('encoder-stats'),
+    /** Encoder in use, e.g. "libvpx" (software) or "MediaFoundationVideoEncodeAccelerator". */
+    encoder: z.string().max(100).nullable(),
+    /** What currently lowers the quality: the processor, the network, or nothing. */
+    limitation: z.enum(['none', 'cpu', 'bandwidth', 'other']).nullable(),
+  }),
 ]);
 
 export type InputEvent = z.infer<typeof inputEventSchema>;

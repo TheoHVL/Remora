@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatStats, summarizeStats } from './connection-stats.js';
+import { formatStats, summarizeEncoderStats, summarizeStats } from './connection-stats.js';
 
 const report = [
   {
@@ -49,5 +49,34 @@ describe('summarizeStats', () => {
 
   it('returns unknown values before the connection is established', () => {
     expect(formatStats(summarizeStats([]))).toBe('?×? · ? fps · RTT ? · buffer ? · lost ? · ? · ?');
+  });
+});
+
+describe('summarizeEncoderStats', () => {
+  it('extracts the encoder and what limits it', () => {
+    const outbound = {
+      type: 'outbound-rtp',
+      id: 'out',
+      kind: 'video',
+      encoderImplementation: 'libvpx',
+      qualityLimitationReason: 'cpu',
+    };
+    expect(summarizeEncoderStats([outbound])).toEqual({ encoder: 'libvpx', limitation: 'cpu' });
+  });
+
+  it('returns unknown values before the video is sent', () => {
+    expect(summarizeEncoderStats([])).toEqual({ encoder: null, limitation: null });
+  });
+});
+
+describe('formatStats', () => {
+  it('adds the host encoder figures when known', () => {
+    const stats = {
+      ...summarizeStats(report),
+      encoder: { encoder: 'libvpx', limitation: 'cpu' as const },
+    };
+    expect(formatStats(stats)).toBe(
+      '1920×1080 · 24 fps · RTT 12 ms · buffer 50 ms · lost 2 · direct · H264 · encoder libvpx · limit cpu',
+    );
   });
 });

@@ -13,6 +13,16 @@ export interface ConnectionStats {
   route: 'direct' | 'relay' | null;
   /** Video codec in use, e.g. "H264" or "VP8". */
   codec: string | null;
+  /** Host side, sent over the data channel: see {@link EncoderStats}. */
+  encoder?: EncoderStats | null;
+}
+
+/** How the host's video encoder is doing. Only the host can measure it. */
+export interface EncoderStats {
+  /** Encoder in use, e.g. "libvpx" (software) or "MediaFoundationVideoEncodeAccelerator". */
+  encoder: string | null;
+  /** What currently lowers the quality: the processor, the network, or nothing. */
+  limitation: 'none' | 'cpu' | 'bandwidth' | 'other' | null;
 }
 
 /** One entry of a WebRTC statistics report. */
@@ -50,6 +60,21 @@ export function summarizeStats(report: Iterable<StatEntry>): ConnectionStats {
   };
 }
 
+/** Host side: extracts the encoder figures from the WebRTC statistics report. */
+export function summarizeEncoderStats(report: Iterable<StatEntry>): EncoderStats {
+  const video = [...report].find((stat) => stat.type === 'outbound-rtp' && stat.kind === 'video');
+  const encoder = video?.encoderImplementation;
+  const reason = video?.qualityLimitationReason;
+  return {
+    // Bounded: the value travels to the viewer, whose schema accepts 100 characters at most.
+    encoder: typeof encoder === 'string' && encoder ? encoder.slice(0, 100) : null,
+    limitation:
+      reason === 'none' || reason === 'cpu' || reason === 'bandwidth' || reason === 'other'
+        ? reason
+        : null,
+  };
+}
+
 /** One line of text for the diagnostic panel. */
 export function formatStats(stats: ConnectionStats): string {
   const value = (number: number | null, unit = '') => (number === null ? '?' : `${number}${unit}`);
@@ -61,5 +86,8 @@ export function formatStats(stats: ConnectionStats): string {
     `lost ${value(stats.packetsLost)}`,
     stats.route ?? '?',
     stats.codec ?? '?',
+    ...(stats.encoder
+      ? [`encoder ${stats.encoder.encoder ?? '?'}`, `limit ${stats.encoder.limitation ?? '?'}`]
+      : []),
   ].join(' · ');
 }

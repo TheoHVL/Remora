@@ -50,4 +50,15 @@ describe('parseHostEvent', () => {
       allowed: false,
     });
   });
+
+  it('accepts the encoder statistics', () => {
+    const event = { type: 'encoder-stats', encoder: 'libvpx', limitation: 'cpu' };
+    expect(parseHostEvent(json(event))).toEqual(event);
+  });
+
+  it('rejects an unknown limitation', () => {
+    expect(
+      parseHostEvent(json({ type: 'encoder-stats', encoder: null, limitation: 'gpu' })),
+    ).toBeNull();
+  });
 });

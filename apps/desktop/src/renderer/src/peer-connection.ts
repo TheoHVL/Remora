@@ -2,10 +2,10 @@ import type { SignalData } from '@remora/shared';
 import { withTimeout } from './timeout.js';
 
 /**
- * Video codecs by order of preference. H.264 is usually encoded by the graphics chip
- * (hardware), which spares the processor of slow computers. VP8 stays available as fallback.
+ * Largest picture sent. Remote support doesn't need more, and on slow computers (no hardware
+ * encoder) encoding fewer pixels is what keeps the video smooth. The aspect ratio is kept.
  */
-const PREFERRED_CODECS = ['video/H264', 'video/VP8'];
+const MAX_CAPTURE = { width: 1280, height: 720, frameRate: 30 };
 /** Time left to the user to answer the system's screen sharing dialog. */
 const CAPTURE_TIMEOUT_MS = 60_000;
 
@@ -76,7 +76,11 @@ export class PeerConnection {
   async startAsHost(): Promise<void> {
     const stream = await withTimeout(
       navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 30, max: 60 } },
+        video: {
+          width: { max: MAX_CAPTURE.width },
+          height: { max: MAX_CAPTURE.height },
+          frameRate: { ideal: MAX_CAPTURE.frameRate, max: MAX_CAPTURE.frameRate },
+        },
         audio: false,
       }),
       CAPTURE_TIMEOUT_MS,
@@ -94,8 +98,9 @@ export class PeerConnection {
       const sender = this.connection.addTrack(track, stream);
       // ...but when the computer can't keep up, lower the resolution a little rather than
       // only the frame rate: a jerky picture feels much slower than a slightly blurry one.
+      // The default codec (VP8) is kept: forcing H.264 made the video much slower on the
+      // Windows test computer (5 fps instead of 11), its encoder being slower there.
       await setDegradationPreference(sender, 'balanced');
-      preferCodecs(this.connection, sender);
       // The user stopped the sharing from the system (e.g. Wayland's indicator).
       track.addEventListener('ended', () => {
         this.callbacks.onFailed();
@@ -165,19 +170,6 @@ export class PeerConnection {
       this.callbacks.sendSignal({ sdp: { type: description.type, sdp: description.sdp } });
     }
   }
-}
-
-/** Puts the preferred video codecs first for this sender (if the platform supports it). */
-function preferCodecs(connection: RTCPeerConnection, sender: RTCRtpSender): void {
-  const transceiver = connection.getTransceivers().find((t) => t.sender === sender);
-  const codecs = RTCRtpSender.getCapabilities('video')?.codecs;
-  if (!transceiver || !codecs) return;
-  const rank = (codec: RTCRtpCodec) => {
-    const index = PREFERRED_CODECS.indexOf(codec.mimeType);
-    return index === -1 ? PREFERRED_CODECS.length : index;
-  };
-  // sort() keeps the original order between codecs of equal rank (e.g. H.264 profiles).
-  transceiver.setCodecPreferences([...codecs].sort((a, b) => rank(a) - rank(b)));
 }
 
 /** What the encoder sacrifices first when the computer or the network can't keep up. */

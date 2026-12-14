@@ -19,7 +19,13 @@ import {
   type Settings,
 } from './settings.js';
 import { PeerConnection } from './peer-connection.js';
-import { formatStats, summarizeStats, type StatEntry } from './connection-stats.js';
+import {
+  formatStats,
+  summarizeEncoderStats,
+  summarizeStats,
+  type EncoderStats,
+  type StatEntry,
+} from './connection-stats.js';
 import { SignalingClient } from './signaling-client.js';
 import { captureViewerInput } from './viewer-input.js';
 import logoUrl from '../../../resources/logo.svg';
@@ -91,6 +97,8 @@ let password = '';
 let consentTimer: ReturnType<typeof setInterval> | undefined;
 /** WebRTC connection of the current session (both sides). */
 let peer: PeerConnection | null = null;
+/** Viewer: last encoder figures sent by the host (only the host can measure them). */
+let hostEncoderStats: EncoderStats | null = null;
 /** Host: STUN/TURN servers received with the pending connection request. */
 let pendingIceServers: RTCIceServer[] = [];
 /** Host side: name of the viewer of the pending request or current session. */
@@ -234,15 +242,27 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
     });
 }
 
-/** Viewer: refreshes the diagnostic panel every second while it is shown. */
+/**
+ * Every second: the viewer refreshes its diagnostic panel while it is shown, and the host
+ * sends its encoder figures to the viewer for that panel.
+ */
 setInterval(() => {
-  if (ui.statsPanel.hidden || !peer || role !== 'viewer') return;
-  peer
+  if (!peer) return;
+  if (role === 'viewer' && ui.statsPanel.hidden) return;
+  const current = peer;
+  current
     .getStats()
     .then((report) => {
       // RTCStatsReport is a Map of id -> stat object.
       const stats = [...report.values()] as StatEntry[];
-      ui.statsPanel.textContent = formatStats(summarizeStats(stats));
+      if (role === 'host') {
+        current.send({ type: 'encoder-stats', ...summarizeEncoderStats(stats) });
+      } else if (role === 'viewer') {
+        ui.statsPanel.textContent = formatStats({
+          ...summarizeStats(stats),
+          encoder: hostEncoderStats,
+        });
+      }
     })
     .catch(() => undefined);
 }, 1_000);
@@ -332,6 +352,7 @@ function onAccepted(iceServers: RTCIceServer[]): void {
     return;
   }
   role = 'viewer';
+  hostEncoderStats = null; // figures of a previous session are not relevant
   setWaiting(false);
   clearText(ui.connectMessage);
   ui.targetPassword.value = '';
@@ -357,6 +378,7 @@ function onAccepted(iceServers: RTCIceServer[]): void {
     onChannelMessage: (data) => {
       const event = parseHostEvent(data);
       if (event?.type === 'control-mode') setControlAllowed(event.allowed);
+      if (event?.type === 'encoder-stats') hostEncoderStats = event;
     },
   });
 }
