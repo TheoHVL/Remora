@@ -36,7 +36,17 @@ if (process.platform === 'win32') app.setAppUserModelId('app.remora.desktop');
 // app must keep working at full speed in that state.
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+addToSwitchList('disable-features', 'CalculateNativeWinOcclusion');
+
+/**
+ * Adds a value to a comma-separated Chromium switch, keeping the values given on the command
+ * line (e.g. `remora.exe --disable-features=X` to try a Chromium option while diagnosing).
+ * Appending the switch again would replace them.
+ */
+function addToSwitchList(name: string, value: string): void {
+  const current = app.commandLine.getSwitchValue(name);
+  app.commandLine.appendSwitch(name, current ? `${current},${value}` : value);
+}
 
 /** The app's only window (null until created, or after it was closed). */
 let mainWindow: BrowserWindow | null = null;
