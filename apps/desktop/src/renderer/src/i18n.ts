@@ -45,6 +45,8 @@ const en = {
   'session.hostBanner': 'Your screen is shared with {name}',
   'session.choosingScreen': 'Choose the screen to share in the system window…',
   'session.end': 'End session',
+  'session.emergencyHint': '({keys} to cut off immediately)',
+  'session.emergencyStopped': 'Session cut off with {keys}.',
   'control.allowed': '🖱️ Control allowed',
   'control.viewOnly': '👁️ View only',
 
@@ -114,6 +116,8 @@ const fr: Record<keyof typeof en, string> = {
   'session.hostBanner': 'Votre écran est partagé avec {name}',
   'session.choosingScreen': "Choisissez l'écran à partager dans la fenêtre du système…",
   'session.end': 'Terminer la session',
+  'session.emergencyHint': '({keys} pour couper immédiatement)',
+  'session.emergencyStopped': 'Session coupée avec {keys}.',
   'control.allowed': '🖱️ Contrôle autorisé',
   'control.viewOnly': '👁️ Affichage seul',
 

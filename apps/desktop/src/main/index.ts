@@ -3,6 +3,7 @@ import {
   app,
   BrowserWindow,
   desktopCapturer,
+  globalShortcut,
   ipcMain,
   Menu,
   Notification,
@@ -174,7 +175,7 @@ ipcMain.on('clear-attention', (event) => {
 });
 
 /** Messages that act on this computer are only accepted from our own window. */
-function isFromMainWindow(event: Electron.IpcMainEvent): boolean {
+function isFromMainWindow(event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {
   return mainWindow !== null && event.sender === mainWindow.webContents;
 }
 
@@ -232,6 +233,33 @@ function setRemoteControl(enabled: boolean): void {
   inputProcess?.postMessage({ kind: 'enable', enabled } satisfies InputProcessMessage);
 }
 
+/**
+ * Emergency disconnect: works even when the viewer holds the mouse, or when Remora is hidden
+ * behind other windows. Registered only while this computer is shared, so that the keys stay
+ * free for other apps the rest of the time.
+ */
+const EMERGENCY_SHORTCUT = 'CommandOrControl+Alt+Q';
+
+function onEmergencyShortcut(): void {
+  // Input is cut here first: it must not depend on the page answering.
+  setRemoteControl(false);
+  mainWindow?.webContents.send('emergency-stop');
+}
+
+// The host page says when this computer starts or stops being shared.
+// Answers whether the shortcut works (another app may already use these keys).
+ipcMain.handle('host-session', (event, active: unknown): boolean => {
+  if (!isFromMainWindow(event) || typeof active !== 'boolean') return false;
+  if (!active) {
+    globalShortcut.unregister(EMERGENCY_SHORTCUT);
+    return false;
+  }
+  return (
+    globalShortcut.isRegistered(EMERGENCY_SHORTCUT) ||
+    globalShortcut.register(EMERGENCY_SHORTCUT, onEmergencyShortcut)
+  );
+});
+
 // The host page turns the viewer's control on or off (session start/end, view-only mode).
 ipcMain.on('remote-control', (event, enabled: unknown) => {
   if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
@@ -279,6 +307,10 @@ void app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
 });
 
 app.on('window-all-closed', () => {

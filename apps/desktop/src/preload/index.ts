@@ -19,6 +19,14 @@ const api: RemoraApi = {
   setRemoteControl(enabled) {
     ipcRenderer.send('remote-control', enabled);
   },
+  setHostSession(active) {
+    return ipcRenderer.invoke('host-session', active) as Promise<boolean>;
+  },
+  onEmergencyStop(listener) {
+    ipcRenderer.on('emergency-stop', () => {
+      listener();
+    });
+  },
   sendInput(event) {
     // Not through ipcRenderer: the main process can be paused by Windows (see input-process.ts).
     inputChannel?.postMessage(event);

@@ -42,6 +42,8 @@ const CONSENT_TIMEOUT_SECONDS = 60;
 const TOOLBAR_PEEK_MS = 2_500;
 /** Key of the saved settings in the page's storage (kept by Electron in the user's profile). */
 const SETTINGS_KEY = 'remora.settings';
+/** Emergency disconnect shortcut, as written for the user (registered by the main process). */
+const EMERGENCY_KEYS = navigator.userAgent.includes('Mac') ? '⌘⌥Q' : 'Ctrl+Alt+Q';
 
 /** Finds an element of the page and checks its type at runtime. */
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
@@ -68,6 +70,7 @@ const ui = {
   hostBanner: element('host-banner', HTMLElement),
   hostBannerText: element('host-banner-text', HTMLElement),
   hostBannerIcon: element('host-banner-icon', HTMLElement),
+  hostShortcut: element('host-shortcut', HTMLElement),
   consent: element('consent', HTMLDialogElement),
   consentText: element('consent-text', HTMLElement),
   consentCountdown: element('consent-countdown', HTMLElement),
@@ -136,7 +139,10 @@ function endSession(notifyPeer: boolean, byUser = false): void {
   }
   screenReceived = false;
   leaveFullscreen();
-  if (role === 'host') window.remora.setRemoteControl(false);
+  if (role === 'host') {
+    window.remora.setRemoteControl(false);
+    void window.remora.setHostSession(false);
+  }
   setControlAllowed(true);
   peer?.close();
   peer = null;
@@ -211,6 +217,12 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
   // Until the user has picked the screen in the system dialog, nothing is shared yet.
   setHostBanner('pending');
   ui.hostBanner.hidden = false;
+  ui.hostShortcut.hidden = true;
+  setText(ui.hostShortcut, 'session.emergencyHint', { keys: EMERGENCY_KEYS });
+  void window.remora.setHostSession(true).then((works) => {
+    // Only shown if the keys really work (another app may already use them).
+    if (role === 'host') ui.hostShortcut.hidden = !works;
+  });
 
   peer = new PeerConnection(pendingIceServers, {
     sendSignal: (data) => {
@@ -296,6 +308,16 @@ function setHostBanner(state: 'pending' | 'sharing'): void {
     setText(ui.hostBannerText, 'session.hostBanner', { name: viewerName });
   }
 }
+
+/** Host: the user pressed the emergency shortcut (input is already cut by the main process). */
+window.remora.onEmergencyStop(() => {
+  if (role !== 'host') return;
+  endSession(true, true);
+  window.remora.requestAttention({
+    title: 'Remora',
+    body: t('session.emergencyStopped', { keys: EMERGENCY_KEYS }),
+  });
+});
 
 // ---------- Viewer side (the technician) ----------
 
