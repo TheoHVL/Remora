@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatStats, summarizeStats } from './connection-stats.js';
+import { formatStats, summarizeEncoderStats, summarizeStats } from './connection-stats.js';
 
 const report = [
   {
@@ -12,7 +12,9 @@ const report = [
     jitterBufferDelay: 3,
     jitterBufferEmittedCount: 60,
     packetsLost: 2,
+    codecId: 'codec',
   },
+  { type: 'codec', id: 'codec', mimeType: 'video/H264' },
   {
     type: 'candidate-pair',
     id: 'pair',
@@ -34,6 +36,7 @@ describe('summarizeStats', () => {
       bufferMs: 50,
       packetsLost: 2,
       route: 'direct',
+      codec: 'H264',
     });
   });
 
@@ -45,6 +48,44 @@ describe('summarizeStats', () => {
   });
 
   it('returns unknown values before the connection is established', () => {
-    expect(formatStats(summarizeStats([]))).toBe('?×? · ? fps · RTT ? · buffer ? · lost ? · ?');
+    expect(formatStats(summarizeStats([]))).toBe('?×? · ? fps · RTT ? · buffer ? · lost ? · ? · ?');
+  });
+});
+
+describe('summarizeEncoderStats', () => {
+  it('extracts the encoder and what limits it', () => {
+    const outbound = {
+      type: 'outbound-rtp',
+      id: 'out',
+      kind: 'video',
+      encoderImplementation: 'libvpx',
+      qualityLimitationReason: 'cpu',
+    };
+    const source = { type: 'media-source', id: 'src', kind: 'video', framesPerSecond: 11.6 };
+    expect(summarizeEncoderStats([outbound, source])).toEqual({
+      encoder: 'libvpx',
+      limitation: 'cpu',
+      captureFps: 12,
+    });
+  });
+
+  it('returns unknown values before the video is sent', () => {
+    expect(summarizeEncoderStats([])).toEqual({
+      encoder: null,
+      limitation: null,
+      captureFps: null,
+    });
+  });
+});
+
+describe('formatStats', () => {
+  it('adds the host encoder figures when known', () => {
+    const stats = {
+      ...summarizeStats(report),
+      encoder: { encoder: 'libvpx', limitation: 'cpu' as const, captureFps: 6 },
+    };
+    expect(formatStats(stats)).toBe(
+      '1920×1080 · 24 fps · RTT 12 ms · buffer 50 ms · lost 2 · direct · H264 · capture 6 fps · encoder libvpx · limit cpu',
+    );
   });
 });

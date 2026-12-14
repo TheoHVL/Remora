@@ -1,6 +1,11 @@
 import type { SignalData } from '@remora/shared';
 import { withTimeout } from './timeout.js';
 
+/**
+ * Largest picture sent: common screens (up to 1920×1080) keep their text sharp, larger ones
+ * (2K, 4K) are scaled down so that the encoder isn't overloaded. The aspect ratio is kept.
+ */
+const MAX_CAPTURE = { width: 1920, height: 1080, frameRate: 30 };
 /** Time left to the user to answer the system's screen sharing dialog. */
 const CAPTURE_TIMEOUT_MS = 60_000;
 
@@ -71,7 +76,11 @@ export class PeerConnection {
   async startAsHost(): Promise<void> {
     const stream = await withTimeout(
       navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 30, max: 60 } },
+        video: {
+          width: { max: MAX_CAPTURE.width },
+          height: { max: MAX_CAPTURE.height },
+          frameRate: { ideal: MAX_CAPTURE.frameRate, max: MAX_CAPTURE.frameRate },
+        },
         audio: false,
       }),
       CAPTURE_TIMEOUT_MS,
@@ -84,9 +93,14 @@ export class PeerConnection {
     }
     this.localStream = stream;
     for (const track of stream.getTracks()) {
-      // Remote support shows text: keep it sharp, even if the frame rate has to drop.
+      // Remote support shows text: keep it sharp...
       track.contentHint = 'detail';
-      this.connection.addTrack(track, stream);
+      const sender = this.connection.addTrack(track, stream);
+      // ...but when the computer can't keep up, lower the resolution a little rather than
+      // only the frame rate: a jerky picture feels much slower than a slightly blurry one.
+      // The default codec (VP8) is kept: forcing H.264 made the video much slower on the
+      // Windows test computer (5 fps instead of 11), its encoder being slower there.
+      await setDegradationPreference(sender, 'balanced');
       // The user stopped the sharing from the system (e.g. Wayland's indicator).
       track.addEventListener('ended', () => {
         this.callbacks.onFailed();
@@ -155,5 +169,20 @@ export class PeerConnection {
     if (description?.type === 'offer' || description?.type === 'answer') {
       this.callbacks.sendSignal({ sdp: { type: description.type, sdp: description.sdp } });
     }
+  }
+}
+
+/** What the encoder sacrifices first when the computer or the network can't keep up. */
+async function setDegradationPreference(
+  sender: RTCRtpSender,
+  preference: RTCDegradationPreference,
+): Promise<void> {
+  try {
+    const parameters = sender.getParameters();
+    parameters.degradationPreference = preference;
+    await sender.setParameters(parameters);
+  } catch (error) {
+    // Not supported everywhere: the default behaviour is kept.
+    console.warn('Could not set the degradation preference', error);
   }
 }
