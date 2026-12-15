@@ -4,12 +4,14 @@ const en = {
   'status.online': 'Connected',
   'status.offline': 'Offline',
 
+  'host.label': 'This computer',
   'host.title': 'Allow remote access',
   'host.hint': 'Give these details to the person who will help you.',
   'host.idLabel': 'Your ID',
   'host.passwordLabel': 'Password',
   'host.newPassword': 'New',
 
+  'viewer.label': 'Remote computer',
   'viewer.title': 'Control a remote device',
   'viewer.idLabel': 'Remote device ID',
   'viewer.passwordLabel': 'Password',
@@ -92,12 +94,14 @@ const fr: Record<keyof typeof en, string> = {
   'status.online': 'Connecté',
   'status.offline': 'Hors ligne',
 
+  'host.label': 'Ce poste',
   'host.title': "Autoriser l'accès à ce poste",
   'host.hint': 'Communiquez ces informations à la personne qui doit vous aider.',
   'host.idLabel': 'Votre ID',
   'host.passwordLabel': 'Mot de passe',
   'host.newPassword': 'Nouveau',
 
+  'viewer.label': 'Poste distant',
   'viewer.title': 'Contrôler un poste distant',
   'viewer.idLabel': 'ID du poste distant',
   'viewer.passwordLabel': 'Mot de passe',

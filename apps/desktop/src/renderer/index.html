@@ -10,6 +10,11 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
+    <!-- Decoration: bubbles rising in the water -->
+    <div class="bubbles" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
     <!-- Always visible on the controlled device while a session is running -->
     <div id="host-banner" class="banner" hidden>
       <span>
@@ -24,7 +29,9 @@
     </div>
 
     <header class="topbar">
-      <h1 class="brand"><img id="brand-logo" class="brand-logo" alt="" />Remora</h1>
+      <h1 class="brand">
+        <img id="brand-logo" class="brand-logo" alt="" /><span class="brand-name">Remora</span>
+      </h1>
       <div class="topbar-actions">
         <span id="status" class="status status--offline" data-i18n="status.offline"></span>
         <button
@@ -74,8 +81,34 @@
       </form>
     </div>
 
+    <!--
+      Home: one big square cut along its diagonal. Top-left triangle = this computer,
+      bottom-right triangle = the remote computer. The logo lies across the cut.
+    -->
     <main id="home" class="home">
-      <section class="card">
+      <div class="tri tri-a" aria-hidden="true"></div>
+      <div class="tri tri-b" aria-hidden="true"></div>
+      <div class="logo-half logo-half--a" aria-hidden="true"></div>
+      <div class="logo-half logo-half--b" aria-hidden="true"></div>
+      <!-- Paths drawn by home-shape.ts at the window's size (also used to cut the glass). -->
+      <svg id="home-outline" class="outline" aria-hidden="true">
+        <path id="outline-host" />
+        <path id="outline-viewer" />
+        <defs>
+          <!-- Teal (this computer) → white → blue (remote computer), fading out at both ends. -->
+          <linearGradient id="seam-gradient" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#14b8a6" stop-opacity="0" />
+            <stop offset="0.12" stop-color="#14b8a6" />
+            <stop offset="0.5" stop-color="#ffffff" />
+            <stop offset="0.88" stop-color="#2563eb" />
+            <stop offset="1" stop-color="#2563eb" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <line id="outline-seam" />
+      </svg>
+
+      <section class="zone zone--host">
+        <p class="zone-label" data-i18n="host.label"></p>
         <h2 data-i18n="host.title"></h2>
         <p class="hint" data-i18n="host.hint"></p>
 
@@ -93,29 +126,36 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="zone zone--viewer">
+        <p class="zone-label" data-i18n="viewer.label"></p>
         <h2 data-i18n="viewer.title"></h2>
 
         <!-- Only technicians with an account (created on the server) can take control -->
         <form id="login-form" class="form">
           <p class="hint" data-i18n="login.hint"></p>
-          <label for="login-username" data-i18n="login.username"></label>
-          <input
-            id="login-username"
-            class="input"
-            autocomplete="username"
-            maxlength="64"
-            required
-          />
-          <label for="login-password" data-i18n="login.password"></label>
-          <input
-            id="login-password"
-            class="input"
-            type="password"
-            autocomplete="current-password"
-            maxlength="200"
-            required
-          />
+          <div class="field-row">
+            <div class="field">
+              <label for="login-username" data-i18n="login.username"></label>
+              <input
+                id="login-username"
+                class="input"
+                autocomplete="username"
+                maxlength="64"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="login-password" data-i18n="login.password"></label>
+              <input
+                id="login-password"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                maxlength="200"
+                required
+              />
+            </div>
+          </div>
           <div class="form-actions">
             <button
               id="login-button"
@@ -138,44 +178,49 @@
         </div>
 
         <form id="connect-form" class="form" hidden>
-          <label for="target-id" data-i18n="viewer.idLabel"></label>
-          <input
-            id="target-id"
-            class="input input--mono"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="123 456 789"
-            maxlength="15"
-            required
-          />
-
-          <label for="target-password" data-i18n="viewer.passwordLabel"></label>
-          <div class="input-group">
-            <input
-              id="target-password"
-              class="input"
-              type="password"
-              autocomplete="off"
-              maxlength="64"
-              required
-            />
-            <button
-              id="password-visibility"
-              type="button"
-              class="icon-button input-group-button"
-              aria-pressed="false"
-              aria-controls="target-password"
-            >
-              <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1" />
-                <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
-              </svg>
-            </button>
+          <div class="field-row">
+            <div class="field">
+              <label for="target-id" data-i18n="viewer.idLabel"></label>
+              <input
+                id="target-id"
+                class="input input--mono"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="123 456 789"
+                maxlength="15"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="target-password" data-i18n="viewer.passwordLabel"></label>
+              <div class="input-group">
+                <input
+                  id="target-password"
+                  class="input"
+                  type="password"
+                  autocomplete="off"
+                  maxlength="64"
+                  required
+                />
+                <button
+                  id="password-visibility"
+                  type="button"
+                  class="icon-button input-group-button"
+                  aria-pressed="false"
+                  aria-controls="target-password"
+                >
+                  <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1" />
+                    <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="form-actions">
