@@ -287,7 +287,15 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   position: relative;
   z-index: 2;
   flex: 1;
+  /*
+   * Big window or fullscreen: the square stops growing and stays centred (the water fills
+   * the rest), so the content never floats in an empty square.
+   */
+  align-self: center;
+  /* At most 1.8 times wider than high: the diagonal keeps a nice angle on wide screens. */
+  width: min(calc(100% - 48px), 1320px, calc((100vh - 110px) * 1.8));
   min-height: 0;
+  max-height: 860px;
   margin: 22px 24px;
   border-radius: 22px;
   overflow: hidden;
@@ -361,7 +369,7 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   position: absolute;
   bottom: 7%;
   left: 5%;
-  width: min(32%, 320px);
+  width: min(32%, 460px);
   aspect-ratio: 1214 / 461;
   background: currentColor;
   opacity: var(--logo-opacity);
@@ -442,8 +450,7 @@ body:has(#viewer-session:not([hidden])) .bubbles {
 .row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 24px;
 }
 
 /* Two fields side by side (identifier + password), to fit in the triangle. */
@@ -457,6 +464,19 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* Bigger window: the content grows with the square, by steps. */
+@media (min-width: 1200px) and (min-height: 820px) {
+  .zone {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 1500px) and (min-height: 960px) {
+  .zone {
+    zoom: 1.4;
+  }
 }
 
 /*
