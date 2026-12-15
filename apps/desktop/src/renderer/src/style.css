@@ -446,6 +446,27 @@ body {
   color: var(--text);
 }
 
+/* Sound of the remote computer: the icon shows the current state (sound on, or muted). */
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-muted,
+#mute-toggle[aria-pressed='true'] .icon-sound {
+  display: none;
+}
+
+#mute-toggle[aria-pressed='true'] .icon-muted {
+  display: block;
+}
+
+.volume {
+  width: 90px;
+  accent-color: var(--accent);
+}
+
 /* The fullscreen button shows "enter" or "exit" depending on the current state. */
 .icon-exit,
 .is-fullscreen .icon-enter {

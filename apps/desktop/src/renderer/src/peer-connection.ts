@@ -72,27 +72,20 @@ export class PeerConnection {
     });
   }
 
-  /** Host side: captures the screen and sends the offer. Throws if the capture is refused. */
-  async startAsHost(): Promise<void> {
-    const stream = await withTimeout(
-      navigator.mediaDevices.getDisplayMedia({
-        video: {
-          width: { max: MAX_CAPTURE.width },
-          height: { max: MAX_CAPTURE.height },
-          frameRate: { ideal: MAX_CAPTURE.frameRate, max: MAX_CAPTURE.frameRate },
-        },
-        audio: false,
-      }),
-      CAPTURE_TIMEOUT_MS,
-      'Screen capture timed out',
-    );
+  /**
+   * Host side: captures the screen (and the computer's sound where available) and sends the
+   * offer. Resolves to whether the sound is shared. Throws if the capture is refused.
+   */
+  async startAsHost(): Promise<{ audio: boolean }> {
+    const stream = await captureScreen();
     // The session may have ended while the user was choosing the screen.
     if (this.closed) {
       for (const track of stream.getTracks()) track.stop();
-      return;
+      return { audio: false };
     }
     this.localStream = stream;
-    for (const track of stream.getTracks()) {
+    for (const track of stream.getAudioTracks()) this.connection.addTrack(track, stream);
+    for (const track of stream.getVideoTracks()) {
       // Remote support shows text: keep it sharp...
       track.contentHint = 'detail';
       const sender = this.connection.addTrack(track, stream);
@@ -113,6 +106,7 @@ export class PeerConnection {
     const offer = await this.connection.createOffer();
     await this.connection.setLocalDescription(offer);
     this.sendLocalDescription();
+    return { audio: stream.getAudioTracks().length > 0 };
   }
 
   /** Handles WebRTC data received from the other peer. */
@@ -169,6 +163,39 @@ export class PeerConnection {
     if (description?.type === 'offer' || description?.type === 'answer') {
       this.callbacks.sendSignal({ sdp: { type: description.type, sdp: description.sdp } });
     }
+  }
+}
+
+/**
+ * Asks for the screen, and for the computer's sound on Windows (the only system where
+ * Electron can capture it). If the sound can't be captured, the screen alone is shared.
+ */
+async function captureScreen(): Promise<MediaStream> {
+  const video = {
+    width: { max: MAX_CAPTURE.width },
+    height: { max: MAX_CAPTURE.height },
+    frameRate: { ideal: MAX_CAPTURE.frameRate, max: MAX_CAPTURE.frameRate },
+  };
+  const capture = (audio: MediaTrackConstraints | false) =>
+    withTimeout(
+      navigator.mediaDevices.getDisplayMedia({ video, audio }),
+      CAPTURE_TIMEOUT_MS,
+      'Screen capture timed out',
+    );
+
+  if (!navigator.userAgent.includes('Windows')) return capture(false);
+  try {
+    // System sound, not a voice: the processing made for microphones would only damage it.
+    return await capture({
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    });
+  } catch (error) {
+    // A refusal or a timeout is final: only a technical failure is retried without sound.
+    if (!(error instanceof DOMException) || error.name === 'NotAllowedError') throw error;
+    console.warn('Screen capture with sound failed, trying without sound', error);
+    return capture(false);
   }
 }
 
