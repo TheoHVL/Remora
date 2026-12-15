@@ -279,8 +279,11 @@ ipcMain.on('remote-control', (event, enabled: unknown) => {
 const CLIPBOARD_POLL_MS = 500;
 let clipboardShared = false;
 let clipboardTimer: ReturnType<typeof setInterval> | undefined;
-/** Last text seen or written: not sent again, so the two computers don't echo each other. */
-let lastClipboardText = '';
+/**
+ * Last text seen or written: not sent again, so the two computers don't echo each other.
+ * `null` = not known yet (the first read failed): the next text read is then only noted.
+ */
+let lastClipboardText: string | null = null;
 /** Changes at each start/stop: a read that ends after a stop is ignored. */
 let clipboardGeneration = 0;
 /**
@@ -289,8 +292,9 @@ let clipboardGeneration = 0;
  */
 let clipboardWrites = 0;
 
-function readClipboard(): Promise<string> {
-  return clipboard.readText().catch(() => lastClipboardText);
+/** `null` if the clipboard can't be read right now (e.g. another app holds it on Windows). */
+function readClipboard(): Promise<string | null> {
+  return clipboard.readText().catch(() => null);
 }
 
 function watchClipboard(enabled: boolean): void {
@@ -311,8 +315,12 @@ function watchClipboard(enabled: boolean): void {
       void readClipboard()
         .then((text) => {
           if (generation !== clipboardGeneration || writesBefore !== clipboardWrites) return;
-          if (text === lastClipboardText) return;
+          if (text === null || text === lastClipboardText) return;
+          // What was already copied before sharing started is never sent, even if it could
+          // not be read at that moment.
+          const isFirstRead = lastClipboardText === null;
           lastClipboardText = text;
+          if (isFirstRead) return;
           if (text.length > 0 && text.length <= MAX_CLIPBOARD_TEXT) {
             mainWindow?.webContents.send('clipboard-changed', text);
           }
