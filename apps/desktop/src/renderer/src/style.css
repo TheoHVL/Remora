@@ -1,28 +1,95 @@
+/*
+ * "Aero" style: frosted glass over water, with the logo's two colours.
+ * Teal = this computer (host side), blue = the remote computer (technician side).
+ */
 :root {
-  --bg: #f4f6f8;
-  --card: #ffffff;
-  --text: #1b2230;
-  --muted: #667085;
-  --border: #d9dee5;
-  --accent: #1f6feb;
-  --online-bg: #dcfce7;
-  --online-text: #166534;
-  --offline-bg: #fee2e2;
-  --offline-text: #991b1b;
+  --brand-blue: #2563eb;
+  --brand-teal: #14b8a6;
+  --brand-gradient: linear-gradient(135deg, var(--brand-blue), var(--brand-teal));
+  --font: 'Segoe UI Variable Text', 'Segoe UI', Ubuntu, Cantarell, system-ui, sans-serif;
+
+  /* Light theme: sky and clear water */
+  --window-bg:
+    radial-gradient(ellipse 50% 35% at 20% 8%, rgb(255 255 255 / 90%), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 80% 105%, rgb(20 184 166 / 45%), transparent 70%),
+    linear-gradient(180deg, #8fd3ff 0%, #c9efff 42%, #9be7e4 75%, #4cc4c0 100%);
+  --text: #0a2a4a;
+  --muted: #3f6180;
+  --accent: #1d5fe0;
+  --accent-a: #0f9f90;
+  --accent-b: #1d5fe0;
+  --card: #f4fbff;
+  --border: rgb(37 99 235 / 22%);
+  --field: rgb(255 255 255 / 85%);
+  --bar: linear-gradient(180deg, rgb(255 255 255 / 85%), rgb(255 255 255 / 45%));
+  --glass-line: rgb(255 255 255 / 85%);
+  --tri-a: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 80%),
+    rgb(220 252 246 / 45%) 60%,
+    rgb(20 184 166 / 18%)
+  );
+  --tri-b: linear-gradient(
+    340deg,
+    rgb(255 255 255 / 80%),
+    rgb(219 234 254 / 45%) 60%,
+    rgb(37 99 235 / 18%)
+  );
+  --tri-stroke: rgb(255 255 255 / 95%);
+  --gloss: linear-gradient(180deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 0%));
+  --soft-button: linear-gradient(180deg, rgb(255 255 255 / 85%), rgb(255 255 255 / 35%));
+  --soft-button-line: rgb(255 255 255 / 90%);
+  --soft-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgb(10 60 110 / 15%);
+  --logo-teal: #14b8a6;
+  --logo-blue: #2563eb;
+  --logo-opacity: 0.22;
+  --online-bg: rgb(255 255 255 / 60%);
+  --online-text: #0a7a4c;
+  --offline-bg: rgb(255 255 255 / 60%);
+  --offline-text: #b42318;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #11151c;
-    --card: #1a2029;
-    --text: #e6e9ef;
-    --muted: #98a2b3;
-    --border: #2c3440;
-    --accent: #4c8dff;
-    --online-bg: #123524;
-    --online-text: #86efac;
-    --offline-bg: #3b1416;
+    /* Dark theme: night ocean */
+    --window-bg:
+      radial-gradient(ellipse 50% 35% at 25% 0%, rgb(125 211 252 / 35%), transparent 70%),
+      radial-gradient(ellipse 70% 45% at 80% 105%, rgb(20 184 166 / 35%), transparent 70%),
+      linear-gradient(180deg, #0b3a6b 0%, #082a4f 45%, #04182e 100%);
+    --text: #eaf6ff;
+    --muted: #a6c3dc;
+    --accent: #5b9bff;
+    --accent-a: #5eead4;
+    --accent-b: #93c5fd;
+    --card: #0e2c50;
+    --border: rgb(255 255 255 / 22%);
+    --field: rgb(4 20 40 / 45%);
+    --bar: linear-gradient(180deg, rgb(255 255 255 / 18%), rgb(255 255 255 / 5%));
+    --glass-line: rgb(255 255 255 / 25%);
+    --tri-a: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 20%),
+      rgb(20 184 166 / 14%) 60%,
+      rgb(20 184 166 / 25%)
+    );
+    --tri-b: linear-gradient(
+      340deg,
+      rgb(255 255 255 / 20%),
+      rgb(37 99 235 / 16%) 60%,
+      rgb(37 99 235 / 32%)
+    );
+    --tri-stroke: rgb(255 255 255 / 55%);
+    --gloss: linear-gradient(180deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 0%));
+    --soft-button: linear-gradient(180deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 5%));
+    --soft-button-line: rgb(255 255 255 / 30%);
+    --soft-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+    --logo-teal: #5eead4;
+    --logo-blue: #60a5fa;
+    --logo-opacity: 0.3;
+    --online-bg: rgb(255 255 255 / 10%);
+    --online-text: #6ee7b7;
+    --offline-bg: rgb(255 255 255 / 10%);
     --offline-text: #fca5a5;
     color-scheme: dark;
   }
@@ -32,21 +99,124 @@
   box-sizing: border-box;
 }
 
+/* Column: banner (host, during a session), header, then the home screen fills the rest. */
 body {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   min-height: 100vh;
-  font-family: system-ui, sans-serif;
-  background: var(--bg);
+  font-family: var(--font);
+  background: var(--window-bg);
+  background-attachment: fixed;
   color: var(--text);
 }
 
+/* ---------- Bubbles rising in the water (decoration only) ---------- */
+.bubbles {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubbles span {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgb(255 255 255 / 95%) 0 8%,
+    rgb(255 255 255 / 25%) 22%,
+    rgb(255 255 255 / 6%) 60%,
+    rgb(255 255 255 / 35%) 100%
+  );
+  box-shadow: inset 0 0 6px rgb(255 255 255 / 50%);
+  animation: rise 9s ease-in-out infinite alternate;
+}
+
+.bubbles span:nth-child(1) {
+  left: 6%;
+  top: 72%;
+  width: 34px;
+  height: 34px;
+}
+.bubbles span:nth-child(2) {
+  left: 11%;
+  top: 60%;
+  width: 14px;
+  height: 14px;
+  animation-delay: -3s;
+}
+.bubbles span:nth-child(3) {
+  left: 52%;
+  top: 88%;
+  width: 22px;
+  height: 22px;
+  animation-delay: -5s;
+}
+.bubbles span:nth-child(4) {
+  left: 89%;
+  top: 20%;
+  width: 40px;
+  height: 40px;
+  animation-delay: -2s;
+}
+.bubbles span:nth-child(5) {
+  left: 94%;
+  top: 34%;
+  width: 16px;
+  height: 16px;
+  animation-delay: -6s;
+}
+.bubbles span:nth-child(6) {
+  left: 71%;
+  top: 10%;
+  width: 12px;
+  height: 12px;
+  animation-delay: -1s;
+}
+.bubbles span:nth-child(7) {
+  left: 31%;
+  top: 93%;
+  width: 26px;
+  height: 26px;
+  animation-delay: -4s;
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(-14px);
+  }
+}
+
+/*
+ * No moving bubbles during a session: on the host, the Remora window is part of the shared
+ * screen (moving pixels = more video to encode); on the viewer, the remote screen covers them.
+ */
+body:has(#host-banner:not([hidden])) .bubbles span {
+  animation: none;
+}
+
+body:has(#viewer-session:not([hidden])) .bubbles {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubbles span {
+    animation: none;
+  }
+}
+
 .topbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  background: var(--bar);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--glass-line);
+  box-shadow: 0 4px 16px rgb(10 60 110 / 12%);
 }
 
 .brand {
@@ -56,17 +226,45 @@ body {
   margin: 0;
   font-size: 20px;
   font-weight: 800;
-  letter-spacing: -0.3px;
+  letter-spacing: 0.2px;
+}
+
+/* The name takes the logo's gradient. */
+.brand-name {
+  background: var(--brand-gradient);
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  .brand-name {
+    background-image: linear-gradient(135deg, #60a5fa, #5eead4);
+  }
 }
 
 .brand-logo {
   height: 30px;
+  filter: drop-shadow(0 2px 3px rgb(10 60 110 / 30%));
 }
 
 .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 4px 12px;
+  border: 1px solid var(--soft-button-line);
   border-radius: 999px;
   font-size: 13px;
+  font-weight: 600;
+}
+
+.status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
 }
 
 .status--online {
@@ -79,45 +277,166 @@ body {
   color: var(--offline-text);
 }
 
+/*
+ * ---------- Home: one big square cut along its diagonal ----------
+ * Top-left triangle = this computer (teal), bottom-right triangle = remote computer (blue).
+ * The glass pieces are cut with clip-path; the outlines are an SVG drawn over them with the
+ * same points, so they always match, whatever the window size.
+ */
 .home {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  padding: 24px;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  margin: 22px 24px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow:
+    0 10px 30px rgb(10 60 110 / 25%),
+    0 0 0 1px var(--glass-line);
 }
 
-.card {
-  padding: 24px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+.tri {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 
-.card h2 {
-  margin-top: 0;
-  font-size: 17px;
+.tri-a {
+  background: var(--tri-a);
+  clip-path: polygon(0 0, 98.4% 0, 0 98.4%);
 }
 
-.card--soon {
-  opacity: 0.6;
+.tri-b {
+  background: var(--tri-b);
+  clip-path: polygon(100% 1.6%, 100% 100%, 1.6% 100%);
+}
+
+/* Glossy reflection on the glass */
+.tri::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 55%;
+  background: var(--gloss);
+}
+
+.tri-b::before {
+  inset: 45% 0 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0%), rgb(255 255 255 / 15%));
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outline polygon {
+  fill: none;
+  stroke: var(--tri-stroke);
+  stroke-width: 1.3;
+}
+
+.outline line {
+  stroke: url('#seam-gradient');
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 90%));
+}
+
+/*
+ * The logo lies across the cut on purpose: each half takes the colour of its triangle,
+ * as if the remora swam through it. Drawn as a mask so that it can be recoloured.
+ */
+.logo-half {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.logo-half::before {
+  content: '';
+  position: absolute;
+  bottom: 7%;
+  left: 5%;
+  width: min(32%, 320px);
+  aspect-ratio: 1214 / 461;
+  background: currentColor;
+  opacity: var(--logo-opacity);
+  mask: url('../../../resources/logo.svg') center / contain no-repeat;
+}
+
+.logo-half--a {
+  color: var(--logo-teal);
+  clip-path: polygon(0 0, 98.4% 0, 0 98.4%);
+}
+
+.logo-half--b {
+  color: var(--logo-blue);
+  clip-path: polygon(100% 1.6%, 100% 100%, 1.6% 100%);
+}
+
+.zone {
+  position: absolute;
+  width: 43%;
+}
+
+.zone--host {
+  top: 26px;
+  left: 30px;
+  --zone-accent: var(--accent-a);
+}
+
+.zone--viewer {
+  right: 30px;
+  bottom: 22px;
+  --zone-accent: var(--accent-b);
+}
+
+.zone-label {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--zone-accent);
+}
+
+.zone h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
 }
 
 .hint {
+  margin: 0 0 4px;
   color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .label {
   display: block;
-  margin: 18px 0 4px;
-  font-size: 13px;
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .big-value {
-  font-family: ui-monospace, monospace;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: 2px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zone-accent);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .big-value {
+    text-shadow: 0 0 14px rgb(94 234 212 / 45%);
+  }
 }
 
 .row {
@@ -127,19 +446,125 @@ body {
   gap: 12px;
 }
 
+/* Two fields side by side (identifier + password), to fit in the triangle. */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/*
+ * Small window: the triangles would be too small for their content. The home screen then
+ * shows two glass cards side by side.
+ */
+@media (max-width: 880px), (max-height: 600px) {
+  .home {
+    display: grid;
+    /* minmax(0, …): a long name must shrink with ellipsis, not widen the column. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-content: start;
+    overflow: visible;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tri,
+  .outline,
+  .logo-half {
+    display: none;
+  }
+
+  .zone {
+    position: static;
+    width: auto;
+    padding: 18px 20px;
+    border: 1px solid var(--glass-line);
+    border-radius: 18px;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 8px 24px rgb(10 60 110 / 18%);
+  }
+
+  .zone--host {
+    background: var(--tri-a);
+  }
+
+  .zone--viewer {
+    background: var(--tri-b);
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  /* Narrow cards: content goes to the next line instead of being cut. */
+  .row {
+    flex-wrap: wrap;
+  }
+
+  /* `.home` first: these rules must win over the general ones written further down. */
+  .home .account-bar {
+    flex-wrap: wrap;
+    border-radius: 14px;
+  }
+
+  .home .account-bar span {
+    white-space: normal;
+  }
+}
+
+/* ---------- Buttons ---------- */
 .button {
-  padding: 8px 16px;
+  position: relative;
+  overflow: hidden;
+  padding: 9px 20px;
   border: none;
-  border-radius: 8px;
-  background: var(--accent);
+  border-radius: 999px;
   color: #ffffff;
-  font-size: 14px;
+  font: 700 14px var(--font);
   cursor: pointer;
+  /* "Jelly" button: blue to teal, with a shine on its top half */
+  background: linear-gradient(180deg, #4f8df7 0%, #2563eb 50%, #12a594 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    inset 0 -2px 6px rgb(0 60 90 / 30%),
+    0 4px 12px rgb(37 99 235 / 35%);
+  text-shadow: 0 1px 1px rgb(0 30 80 / 40%);
+}
+
+.button::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 6%;
+  left: 6%;
+  height: 46%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 70%), rgb(255 255 255 / 10%));
+  pointer-events: none;
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.07);
 }
 
 .button--secondary {
-  background: var(--border);
+  border: 1px solid var(--soft-button-line);
+  background: var(--soft-button);
   color: var(--text);
+  box-shadow: var(--soft-shadow);
+  text-shadow: none;
+}
+
+.button--secondary::before {
+  display: none;
 }
 
 /* Elements with the `hidden` attribute stay hidden whatever their display rule. */
@@ -153,30 +578,40 @@ body {
 }
 
 .form label {
-  margin: 14px 0 4px;
-  font-size: 13px;
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .input {
-  padding: 9px 10px;
+  padding: 9px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 10px;
+  background: var(--field);
   color: var(--text);
-  font-size: 15px;
+  font: 15px var(--font);
+  box-shadow: inset 0 2px 4px rgb(10 60 110 / 12%);
+}
+
+.input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow:
+    inset 0 2px 4px rgb(10 60 110 / 12%),
+    0 0 0 3px rgb(37 99 235 / 25%);
 }
 
 .input--mono {
-  font-family: ui-monospace, monospace;
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .form-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 
 .button:disabled {
@@ -185,12 +620,25 @@ body {
 }
 
 .button--danger {
-  background: #dc2626;
+  background: linear-gradient(180deg, #f87171, #dc2626 55%, #b91c1c);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 60%),
+    0 3px 10px rgb(220 38 38 / 35%);
 }
 
 .account-bar .button {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  font-size: 12px;
   white-space: nowrap;
+}
+
+.account-bar span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .account-bar {
@@ -198,10 +646,13 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  margin-top: 4px;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid var(--soft-button-line);
+  border-radius: 999px;
+  background: var(--field);
   color: var(--muted);
+  font-size: 13px;
 }
 
 .message {
@@ -233,6 +684,8 @@ body {
 .banner .button--danger {
   background: #ffffff;
   color: #b91c1c;
+  box-shadow: none;
+  text-shadow: none;
 }
 
 .viewer-session {
@@ -311,6 +764,12 @@ body {
   background: rgb(255 255 255 / 15%);
   color: #ffffff;
   border: 1px solid rgb(255 255 255 / 50%);
+  box-shadow: none;
+}
+
+/* On the red banner: flat buttons, no shine (readability first). */
+.banner .button::before {
+  display: none;
 }
 
 /* Host toggles that are OFF (view only, clipboard not shared): visibly different. */
@@ -383,15 +842,16 @@ body {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: transparent;
+  border: 1px solid var(--soft-button-line);
+  border-radius: 50%;
+  background: var(--soft-button);
   color: var(--text);
+  box-shadow: var(--soft-shadow);
   cursor: pointer;
 }
 
 .icon-button:hover {
-  background: var(--border);
+  filter: brightness(1.08);
 }
 
 .icon-button[aria-pressed='true'] {
@@ -435,6 +895,8 @@ body {
   width: 30px;
   height: 30px;
   border: none;
+  background: transparent;
+  box-shadow: none;
   transform: translateY(-50%);
 }
 

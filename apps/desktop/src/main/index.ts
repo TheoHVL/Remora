@@ -59,7 +59,8 @@ let mainWindow: BrowserWindow | null = null;
 function createWindow(): void {
   const window = new BrowserWindow({
     width: 960,
-    height: 640,
+    // Room for the home screen's two triangles, even under a Windows title bar.
+    height: 700,
     minWidth: 720,
     minHeight: 520,
     title: 'Remora',
