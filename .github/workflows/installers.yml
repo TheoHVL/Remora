@@ -1,7 +1,8 @@
 name: Installers
 
-# Builds the installers on real Windows, Linux and macOS machines (native modules such as
-# libnut can't be cross-built). Started by hand from the Actions tab, or by a version tag.
+# Builds the installers on real Windows and Linux machines (native modules such as libnut
+# can't be cross-built). macOS is out of the v1 scope: add macos-latest back to build a .dmg.
+# Started by hand from the Actions tab, or by a version tag.
 on:
   workflow_dispatch:
   push:
@@ -14,7 +15,7 @@ jobs:
       # One system failing must not cancel the others: each result is useful on its own.
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     env:
       # No code signing certificate (paid): the installers are unsigned, see ROADMAP.md.

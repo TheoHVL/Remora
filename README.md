@@ -8,7 +8,7 @@
 
 > Remora s'accroche à n'importe quel ordinateur, où qu'il soit, pour l'aider à distance.
 
-Remora est une application de **prise en main à distance** multiplateforme (Windows, macOS, Linux) : un technicien voit l'écran d'un poste distant et le contrôle à la souris et au clavier, de façon **sécurisée** et **par Internet**.
+Remora est une application de **prise en main à distance** multiplateforme (Windows et Linux, macOS prévu après la v1) : un technicien voit l'écran d'un poste distant et le contrôle à la souris et au clavier, de façon **sécurisée** et **par Internet**.
 
 > 🚧 **Projet en cours de développement** : voir la [roadmap](ROADMAP.md).
 
@@ -30,14 +30,14 @@ Prévues pour la v1 :
 - Historique des sessions dans l'application
 - Transfert de fichiers
 
-Après la v1 : accès sans surveillance, multi-écrans, chat.
+Après la v1 : macOS, accès sans surveillance, multi-écrans, chat.
 
 ## Stack technique
 
 | Partie                | Technologies                                      |
 | --------------------- | ------------------------------------------------- |
 | Application de bureau | Electron, TypeScript, WebRTC, libnut              |
-| Serveur               | Node.js, TypeScript, Fastify, WebSocket, SQLite   |
+| Serveur               | Node.js, TypeScript, WebSocket, SQLite, argon2    |
 | Infrastructure        | Docker Compose, Caddy (HTTPS), coturn (STUN/TURN) |
 | Qualité               | Vitest, ESLint, Prettier, GitHub Actions          |
 
@@ -68,10 +68,10 @@ L'application se connecte par défaut à `ws://localhost:8080`. Une autre adress
 npm run dist:desktop   # installateur du système courant, dans apps/desktop/release/
 ```
 
-- Windows : `.exe` (NSIS) · Linux : `.deb` et `.AppImage` · macOS : `.dmg`
+- Windows : `.exe` (NSIS) · Linux : `.deb` et `.AppImage`
 - Chaque système construit son propre installateur (le module natif libnut ne se compile pas d'un système à l'autre).
-- Le workflow GitHub Actions **Installers** les construit sur les trois systèmes : lancement manuel depuis l'onglet _Actions_, ou automatique à chaque tag `v*`.
-- Les installateurs ne sont pas signés : Windows (SmartScreen) et macOS (Gatekeeper) affichent un avertissement au premier lancement.
+- Le workflow GitHub Actions **Installers** les construit sur les deux systèmes : lancement manuel depuis l'onglet _Actions_, ou automatique à chaque tag `v*`.
+- Les installateurs ne sont pas signés : Windows (SmartScreen) affiche un avertissement au premier lancement.
 
 ### Serveur sur Internet
 
