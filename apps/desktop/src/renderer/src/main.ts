@@ -325,6 +325,7 @@ function setControlAllowed(allowed: boolean): void {
   setText(ui.controlToggle, label);
   ui.controlToggle.setAttribute('aria-pressed', String(allowed));
   setText(ui.controlBadge, label);
+  ui.controlBadge.classList.toggle('badge--off', !allowed);
   ui.remoteVideo.classList.toggle('screen-video--view-only', !allowed);
 }
 
@@ -343,6 +344,7 @@ function setClipboardAllowed(allowed: boolean): void {
   setText(ui.clipboardToggle, label);
   ui.clipboardToggle.setAttribute('aria-pressed', String(allowed));
   setText(ui.clipboardBadge, label);
+  ui.clipboardBadge.classList.toggle('badge--off', !allowed);
 }
 
 /** Host: starts or stops sharing the clipboard at any time. */

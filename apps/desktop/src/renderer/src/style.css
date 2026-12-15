@@ -313,6 +313,13 @@ body {
   border: 1px solid rgb(255 255 255 / 50%);
 }
 
+/* Host toggles that are OFF (view only, clipboard not shared): visibly different. */
+.button--ghost[aria-pressed='false'] {
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.75;
+}
+
 .badge {
   flex-shrink: 0;
   white-space: nowrap;
@@ -320,6 +327,13 @@ body {
   border-radius: 999px;
   background: var(--border);
   font-size: 13px;
+}
+
+/* Something the host turned off: dimmed, with a dashed border. */
+.badge--off {
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--muted);
 }
 
 .screen-video:focus {
