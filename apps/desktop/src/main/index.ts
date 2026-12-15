@@ -348,14 +348,20 @@ void app.whenReady().then(() => {
   // The page asks for the screen with getDisplayMedia(): share the primary screen.
   // (On Linux with Wayland, the system shows its own screen picker first.)
   session.defaultSession.setDisplayMediaRequestHandler(
-    (_request, callback) => {
+    (request, callback) => {
       // The callback must ALWAYS be called: otherwise the page waits forever.
       desktopCapturer
         .getSources({ types: ['screen'] })
         .then((sources) => {
           const screen = sources[0];
-          if (!screen) console.error('Screen capture: no screen available');
-          callback(screen ? { video: screen } : {});
+          if (!screen) {
+            console.error('Screen capture: no screen available');
+            callback({});
+            return;
+          }
+          // Sound of the whole computer ("loopback"): only Windows offers it to Electron.
+          const audio = request.audioRequested && process.platform === 'win32';
+          callback(audio ? { video: screen, audio: 'loopback' } : { video: screen });
         })
         .catch((error: unknown) => {
           console.error('Screen capture: could not list the screens', error);

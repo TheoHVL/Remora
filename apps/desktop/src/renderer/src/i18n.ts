@@ -54,6 +54,7 @@ const en = {
   'consent.accept': 'Accept',
 
   'session.hostBanner': 'Your screen is shared with {name}',
+  'session.hostBannerAudio': 'Your screen and sound are shared with {name}',
   'session.choosingScreen': 'Choose the screen to share in the system window…',
   'session.end': 'End session',
   'session.emergencyHint': '({keys} to cut off immediately)',
@@ -62,6 +63,9 @@ const en = {
   'control.viewOnly': '👁️ View only',
 
   'toolbar.stats': 'Connection diagnostics',
+  'toolbar.mute': 'Mute the remote sound',
+  'toolbar.unmute': 'Unmute the remote sound',
+  'toolbar.volume': 'Volume',
   'toolbar.fullscreen': 'Full screen (Ctrl+Alt+Enter)',
   'toolbar.exitFullscreen': 'Exit full screen (Ctrl+Alt+Enter)',
 
@@ -137,6 +141,7 @@ const fr: Record<keyof typeof en, string> = {
   'consent.accept': 'Accepter',
 
   'session.hostBanner': 'Votre écran est partagé avec {name}',
+  'session.hostBannerAudio': 'Votre écran et le son sont partagés avec {name}',
   'session.choosingScreen': "Choisissez l'écran à partager dans la fenêtre du système…",
   'session.end': 'Terminer la session',
   'session.emergencyHint': '({keys} pour couper immédiatement)',
@@ -145,6 +150,9 @@ const fr: Record<keyof typeof en, string> = {
   'control.viewOnly': '👁️ Affichage seul',
 
   'toolbar.stats': 'Diagnostic de la connexion',
+  'toolbar.mute': 'Couper le son distant',
+  'toolbar.unmute': 'Rétablir le son distant',
+  'toolbar.volume': 'Volume',
   'toolbar.fullscreen': 'Plein écran (Ctrl+Alt+Entrée)',
   'toolbar.exitFullscreen': 'Quitter le plein écran (Ctrl+Alt+Entrée)',
 

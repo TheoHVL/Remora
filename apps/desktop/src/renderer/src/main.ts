@@ -88,6 +88,9 @@ const ui = {
   controlBadge: element('control-badge', HTMLElement),
   statsToggle: element('stats-toggle', HTMLButtonElement),
   statsPanel: element('stats-panel', HTMLElement),
+  audioControls: element('audio-controls', HTMLElement),
+  muteToggle: element('mute-toggle', HTMLButtonElement),
+  volume: element('volume', HTMLInputElement),
   toolbar: element('viewer-toolbar', HTMLElement),
   fullscreenToggle: element('fullscreen-toggle', HTMLButtonElement),
   languageSelect: element('language-select', HTMLSelectElement),
@@ -167,6 +170,7 @@ function endSession(notifyPeer: boolean, byUser = false): void {
   peer = null;
   ui.remoteVideo.srcObject = null;
   ui.screenPlaceholder.hidden = false;
+  ui.audioControls.hidden = true;
   if (role === 'host') {
     ui.hostBanner.hidden = true;
     renewPassword(); // one-time password: never reusable after a session
@@ -264,8 +268,8 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
   // If the screen capture is refused (e.g. the user closes the system picker), end the session.
   peer
     .startAsHost()
-    .then(() => {
-      if (role === 'host') setHostBanner('sharing');
+    .then(({ audio }) => {
+      if (role === 'host') setHostBanner(audio ? 'sharing-audio' : 'sharing');
     })
     .catch((error: unknown) => {
       console.error('Screen capture failed', error);
@@ -317,14 +321,16 @@ function toggleControl(): void {
 }
 
 /** The banner says what is really happening: waiting for the screen choice, or sharing. */
-function setHostBanner(state: 'pending' | 'sharing'): void {
+function setHostBanner(state: 'pending' | 'sharing' | 'sharing-audio'): void {
   ui.hostBanner.classList.toggle('banner--pending', state === 'pending');
   ui.hostBannerIcon.textContent = state === 'pending' ? '🟠' : '🔴';
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
   if (state === 'pending') {
     setText(ui.hostBannerText, 'session.choosingScreen');
   } else {
-    setText(ui.hostBannerText, 'session.hostBanner', { name: viewerName });
+    // The user must know when the computer's sound is heard by the other person too.
+    const key = state === 'sharing-audio' ? 'session.hostBannerAudio' : 'session.hostBanner';
+    setText(ui.hostBannerText, key, { name: viewerName });
   }
 }
 
@@ -410,6 +416,8 @@ function onAccepted(iceServers: RTCIceServer[]): void {
     },
     onRemoteStream: (stream) => {
       ui.remoteVideo.srcObject = stream;
+      // Called once per track: the sound controls appear when the host shares its sound.
+      ui.audioControls.hidden = stream.getAudioTracks().length === 0;
       ui.screenPlaceholder.hidden = true;
       screenReceived = true;
     },
@@ -654,6 +662,7 @@ applySettings(); // also translates the page
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge
 setPasswordVisible(false);
+setMuted(false);
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
 ui.connectForm.addEventListener('submit', onSubmit);
@@ -683,6 +692,21 @@ ui.consent.addEventListener('cancel', (event) => {
   answerConsent(false);
 });
 ui.controlToggle.addEventListener('click', toggleControl);
+/** Viewer: sound of the remote computer. Muted by the button, level set by the slider. */
+function setMuted(muted: boolean): void {
+  ui.remoteVideo.muted = muted;
+  ui.muteToggle.setAttribute('aria-pressed', String(muted));
+  setLabel(ui.muteToggle, muted ? 'toolbar.unmute' : 'toolbar.mute');
+}
+
+ui.muteToggle.addEventListener('click', () => {
+  setMuted(!ui.remoteVideo.muted);
+});
+ui.volume.addEventListener('input', () => {
+  ui.remoteVideo.volume = Number(ui.volume.value) / 100;
+  if (ui.remoteVideo.muted && ui.volume.value !== '0') setMuted(false);
+});
+
 ui.statsToggle.addEventListener('click', () => {
   ui.statsPanel.hidden = !ui.statsPanel.hidden;
   ui.statsToggle.setAttribute('aria-pressed', String(!ui.statsPanel.hidden));

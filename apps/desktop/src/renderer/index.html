@@ -207,6 +207,26 @@
           <span id="control-badge" class="badge"></span>
         </div>
         <div class="toolbar-actions">
+          <!-- Shown only when the host shares its sound (Windows) -->
+          <div id="audio-controls" class="audio-controls" hidden>
+            <button id="mute-toggle" class="icon-button" aria-pressed="false">
+              <svg class="icon-sound" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+              </svg>
+              <svg class="icon-muted" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6" />
+              </svg>
+            </button>
+            <input
+              id="volume"
+              class="volume"
+              type="range"
+              min="0"
+              max="100"
+              value="100"
+              data-i18n-title="toolbar.volume"
+            />
+          </div>
           <button
             id="stats-toggle"
             class="icon-button"
@@ -231,14 +251,7 @@
         </div>
       </div>
       <div class="screen">
-        <video
-          id="remote-video"
-          class="screen-video"
-          tabindex="0"
-          autoplay
-          playsinline
-          muted
-        ></video>
+        <video id="remote-video" class="screen-video" tabindex="0" autoplay playsinline></video>
         <p id="stats-panel" class="stats-panel" hidden></p>
         <p id="screen-placeholder" class="screen-placeholder" data-i18n="viewer.waitingScreen"></p>
       </div>

@@ -172,7 +172,7 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
 Par ordre de priorité :
 
-- 🟧 **Son** de l'ordinateur distant (Windows, macOS) avec réglage du volume côté technicien. Sous Linux, la capture du son système n'est pas disponible : limite documentée.
+- ✅ **Son** de l'ordinateur distant (Windows) : bouton muet et réglage du volume côté technicien, bandeau « Votre écran et le son sont partagés » côté hôte. Si le son ne peut pas être capturé, l'écran seul est partagé. Sous Linux, la capture du son système n'est pas disponible : limite documentée.
 - 🟧 **Presse-papiers partagé** (texte), activable ou désactivable pendant la session
 - 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale
 - 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : boutons dédiés dans la barre d'outils
