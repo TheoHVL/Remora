@@ -10,6 +10,7 @@ import {
 import { buildConnectRequest, decideConnectRequest } from './connect-request.js';
 import { clearText, setLabel, setLanguage, setText, t, type TranslationKey } from './i18n.js';
 import { generatePassword } from './password.js';
+import { homeShape } from './home-shape.js';
 import {
   DEFAULT_SETTINGS,
   isOneOf,
@@ -47,7 +48,7 @@ const SETTINGS_KEY = 'remora.settings';
 const EMERGENCY_KEYS = navigator.userAgent.includes('Mac') ? '⌘⌥Q' : 'Ctrl+Alt+Q';
 
 /** Finds an element of the page and checks its type at runtime. */
-function element<T extends HTMLElement>(id: string, type: new () => T): T {
+function element<T extends Element>(id: string, type: new () => T): T {
   const found = document.getElementById(id);
   if (!(found instanceof type)) throw new Error(`Missing or invalid element #${id}`);
   return found;
@@ -707,6 +708,42 @@ const signaling = new SignalingClient(serverUrl(), {
 });
 
 element('brand-logo', HTMLImageElement).src = logoUrl;
+
+/**
+ * Home screen: recomputes the two triangles at the window's size. The same path draws the
+ * outline (SVG, in pixels) and cuts the glass and the logo (CSS clip-path).
+ */
+function drawHomeShape(): void {
+  const width = ui.home.clientWidth;
+  const height = ui.home.clientHeight;
+  // Hidden, or small window (the triangles are not shown then).
+  if (width === 0 || height === 0) return;
+  // Width of the gap, set in style.css (--home-gap) so that the look stays in one place.
+  const gap = Number.parseFloat(getComputedStyle(ui.home).getPropertyValue('--home-gap')) || 0;
+  const shape = homeShape(width, height, { gap, cornerRadius: 22, tipRadius: 12, seamInset: 40 });
+  element('home-outline', SVGSVGElement).setAttribute(
+    'viewBox',
+    `0 0 ${String(width)} ${String(height)}`,
+  );
+  element('outline-host', SVGPathElement).setAttribute('d', shape.host);
+  element('outline-viewer', SVGPathElement).setAttribute('d', shape.viewer);
+  // The line and its gradient share the same ends, so the colours follow the line.
+  for (const id of ['outline-seam', 'seam-gradient']) {
+    const target = document.getElementById(id);
+    for (const [name, value] of Object.entries(shape.seam)) {
+      target?.setAttribute(name, String(value));
+    }
+  }
+  for (const [selector, path] of [
+    ['.tri-a, .logo-half--a', shape.host],
+    ['.tri-b, .logo-half--b', shape.viewer],
+  ] as const) {
+    for (const part of ui.home.querySelectorAll<HTMLElement>(selector)) {
+      part.style.clipPath = `path('${path}')`;
+    }
+  }
+}
+new ResizeObserver(drawHomeShape).observe(ui.home);
 applySettings(); // also translates the page
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge

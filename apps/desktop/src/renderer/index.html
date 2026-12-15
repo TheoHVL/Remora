@@ -90,24 +90,21 @@
       <div class="tri tri-b" aria-hidden="true"></div>
       <div class="logo-half logo-half--a" aria-hidden="true"></div>
       <div class="logo-half logo-half--b" aria-hidden="true"></div>
-      <svg class="outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <!-- Paths drawn by home-shape.ts at the window's size (also used to cut the glass). -->
+      <svg id="home-outline" class="outline" aria-hidden="true">
+        <path id="outline-host" />
+        <path id="outline-viewer" />
         <defs>
-          <linearGradient
-            id="seam-gradient"
-            x1="100"
-            y1="0"
-            x2="0"
-            y2="100"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0" stop-color="#14b8a6" />
+          <!-- Teal (this computer) → white → blue (remote computer), fading out at both ends. -->
+          <linearGradient id="seam-gradient" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#14b8a6" stop-opacity="0" />
+            <stop offset="0.12" stop-color="#14b8a6" />
             <stop offset="0.5" stop-color="#ffffff" />
-            <stop offset="1" stop-color="#2563eb" />
+            <stop offset="0.88" stop-color="#2563eb" />
+            <stop offset="1" stop-color="#2563eb" stop-opacity="0" />
           </linearGradient>
         </defs>
-        <polygon points="0,0 98.4,0 0,98.4" vector-effect="non-scaling-stroke" />
-        <polygon points="100,1.6 100,100 1.6,100" vector-effect="non-scaling-stroke" />
-        <line x1="100" y1="0" x2="0" y2="100" vector-effect="non-scaling-stroke" />
+        <line id="outline-seam" />
       </svg>
 
       <section class="zone zone--host">
