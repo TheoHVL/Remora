@@ -2,7 +2,7 @@ import {
   formatDeviceId,
   normalizeDeviceId,
   parseHostEvent,
-  parseInputEvent,
+  parseViewerMessage,
   type LoginFailure,
   type RejectReason,
   type ServerMessage,
@@ -86,6 +86,8 @@ const ui = {
   screenPlaceholder: element('screen-placeholder', HTMLElement),
   controlToggle: element('control-toggle', HTMLButtonElement),
   controlBadge: element('control-badge', HTMLElement),
+  clipboardToggle: element('clipboard-toggle', HTMLButtonElement),
+  clipboardBadge: element('clipboard-badge', HTMLElement),
   statsToggle: element('stats-toggle', HTMLButtonElement),
   statsPanel: element('stats-panel', HTMLElement),
   audioControls: element('audio-controls', HTMLElement),
@@ -135,6 +137,11 @@ let screenReceived = false;
  * the events itself.
  */
 let controlAllowed = true;
+/**
+ * Whether the clipboard is shared (in both directions). Decided by the HOST, like the control
+ * mode: its clipboard may hold private things, so it can stop sharing it at any time.
+ */
+let clipboardAllowed = true;
 let toolbarPeekTimer: ReturnType<typeof setTimeout> | undefined;
 
 // ---------- Common ----------
@@ -166,6 +173,8 @@ function endSession(notifyPeer: boolean, byUser = false): void {
     void window.remora.setHostSession(false);
   }
   setControlAllowed(true);
+  window.remora.setClipboardSync(false);
+  setClipboardAllowed(true);
   peer?.close();
   peer = null;
   ui.remoteVideo.srcObject = null;
@@ -258,11 +267,18 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
       // The viewer learns the current mode, and the mouse/keyboard are enabled if allowed.
       peer?.send({ type: 'control-mode', allowed: controlAllowed });
       window.remora.setRemoteControl(controlAllowed);
+      peer?.send({ type: 'clipboard-mode', allowed: clipboardAllowed });
+      window.remora.setClipboardSync(clipboardAllowed);
     },
     onChannelMessage: (data) => {
-      const input = parseInputEvent(data);
+      const message = parseViewerMessage(data);
+      if (!message || role !== 'host') return;
+      if (message.type === 'clipboard') {
+        if (clipboardAllowed) window.remora.writeClipboard(message.text);
+        return;
+      }
       // Filtered here (host page) and checked again in the main process.
-      if (input && role === 'host' && controlAllowed) window.remora.sendInput(input);
+      if (controlAllowed) window.remora.sendInput(message);
     },
   });
   // If the screen capture is refused (e.g. the user closes the system picker), end the session.
@@ -319,6 +335,31 @@ function toggleControl(): void {
   window.remora.setRemoteControl(controlAllowed);
   peer?.send({ type: 'control-mode', allowed: controlAllowed });
 }
+
+/** Updates the clipboard mode on screen: toggle button (host) and badge (viewer). */
+function setClipboardAllowed(allowed: boolean): void {
+  clipboardAllowed = allowed;
+  const label = allowed ? 'clipboard.shared' : 'clipboard.notShared';
+  setText(ui.clipboardToggle, label);
+  ui.clipboardToggle.setAttribute('aria-pressed', String(allowed));
+  setText(ui.clipboardBadge, label);
+}
+
+/** Host: starts or stops sharing the clipboard at any time. */
+function toggleClipboard(): void {
+  if (role !== 'host') return;
+  setClipboardAllowed(!clipboardAllowed);
+  window.remora.setClipboardSync(clipboardAllowed);
+  peer?.send({ type: 'clipboard-mode', allowed: clipboardAllowed });
+}
+
+/** Both sides: text copied on this computer goes to the other one while the clipboard is shared. */
+window.remora.onClipboardChange((text) => {
+  if (role === 'idle' || !clipboardAllowed) return;
+  if (peer?.send({ type: 'clipboard', text }) === false) {
+    console.warn('Clipboard text not sent (channel closed or text too big)');
+  }
+});
 
 /** The banner says what is really happening: waiting for the screen choice, or sharing. */
 function setHostBanner(state: 'pending' | 'sharing' | 'sharing-audio'): void {
@@ -427,6 +468,12 @@ function onAccepted(iceServers: RTCIceServer[]): void {
     onChannelMessage: (data) => {
       const event = parseHostEvent(data);
       if (event?.type === 'control-mode') setControlAllowed(event.allowed);
+      if (event?.type === 'clipboard-mode') {
+        // The viewer's clipboard is shared only once the host says so, and as long as it does.
+        setClipboardAllowed(event.allowed);
+        window.remora.setClipboardSync(event.allowed);
+      }
+      if (event?.type === 'clipboard' && clipboardAllowed) window.remora.writeClipboard(event.text);
       if (event?.type === 'encoder-stats') hostEncoderStats = event;
     },
   });
@@ -661,6 +708,7 @@ element('brand-logo', HTMLImageElement).src = logoUrl;
 applySettings(); // also translates the page
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge
+setClipboardAllowed(true);
 setPasswordVisible(false);
 setMuted(false);
 
@@ -692,6 +740,7 @@ ui.consent.addEventListener('cancel', (event) => {
   answerConsent(false);
 });
 ui.controlToggle.addEventListener('click', toggleControl);
+ui.clipboardToggle.addEventListener('click', toggleClipboard);
 /** Viewer: sound of the remote computer. Muted by the button, level set by the slider. */
 function setMuted(muted: boolean): void {
   ui.remoteVideo.muted = muted;

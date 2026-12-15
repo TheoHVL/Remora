@@ -61,6 +61,8 @@ const en = {
   'session.emergencyStopped': 'Session cut off with {keys}.',
   'control.allowed': '🖱️ Control allowed',
   'control.viewOnly': '👁️ View only',
+  'clipboard.shared': '📋 Clipboard shared',
+  'clipboard.notShared': '📋 Clipboard not shared',
 
   'toolbar.stats': 'Connection diagnostics',
   'toolbar.mute': 'Mute the remote sound',
@@ -148,6 +150,8 @@ const fr: Record<keyof typeof en, string> = {
   'session.emergencyStopped': 'Session coupée avec {keys}.',
   'control.allowed': '🖱️ Contrôle autorisé',
   'control.viewOnly': '👁️ Affichage seul',
+  'clipboard.shared': '📋 Presse-papiers partagé',
+  'clipboard.notShared': '📋 Presse-papiers non partagé',
 
   'toolbar.stats': 'Diagnostic de la connexion',
   'toolbar.mute': 'Couper le son distant',

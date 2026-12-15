@@ -28,6 +28,17 @@ const api: RemoraApi = {
   saveLogin(login) {
     return ipcRenderer.invoke('save-login', login) as Promise<void>;
   },
+  setClipboardSync(enabled) {
+    ipcRenderer.send('clipboard-sync', enabled);
+  },
+  onClipboardChange(listener) {
+    ipcRenderer.on('clipboard-changed', (_event, text: unknown) => {
+      if (typeof text === 'string') listener(text);
+    });
+  },
+  writeClipboard(text) {
+    ipcRenderer.send('write-clipboard', text);
+  },
   onEmergencyStop(listener) {
     ipcRenderer.on('emergency-stop', () => {
       listener();

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   app,
   BrowserWindow,
+  clipboard,
   desktopCapturer,
   globalShortcut,
   safeStorage,
@@ -17,6 +18,7 @@ import {
   utilityProcess,
   type UtilityProcess,
 } from 'electron';
+import { MAX_CLIPBOARD_TEXT } from '@remora/shared';
 import type { InputProcessMessage } from './input-process.js';
 // `?asset`: electron-vite copies the file next to the built app and gives its path.
 import iconIco from '../../resources/icon.ico?asset';
@@ -80,6 +82,7 @@ function createWindow(): void {
   window.on('closed', () => {
     mainWindow = null;
     setRemoteControl(false);
+    watchClipboard(false);
   });
 
   // Every (re)load of the page gets a fresh direct channel to the input process.
@@ -266,6 +269,81 @@ ipcMain.handle('host-session', (event, active: unknown): boolean => {
 ipcMain.on('remote-control', (event, enabled: unknown) => {
   if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
   setRemoteControl(enabled);
+});
+
+/**
+ * Shared clipboard. The system has no "clipboard changed" event, so while a session shares
+ * it, the clipboard is read twice a second and each new text is given to the page, which
+ * sends it to the other computer.
+ */
+const CLIPBOARD_POLL_MS = 500;
+let clipboardShared = false;
+let clipboardTimer: ReturnType<typeof setInterval> | undefined;
+/** Last text seen or written: not sent again, so the two computers don't echo each other. */
+let lastClipboardText = '';
+/** Changes at each start/stop: a read that ends after a stop is ignored. */
+let clipboardGeneration = 0;
+/**
+ * Changes when a write starts and when it ends. A read that overlaps a write may return the
+ * old text: it is ignored, otherwise that old text would be sent back to the other computer.
+ */
+let clipboardWrites = 0;
+
+function readClipboard(): Promise<string> {
+  return clipboard.readText().catch(() => lastClipboardText);
+}
+
+function watchClipboard(enabled: boolean): void {
+  clearInterval(clipboardTimer);
+  clipboardTimer = undefined;
+  clipboardShared = enabled;
+  const generation = ++clipboardGeneration;
+  if (!enabled) return;
+  // Only what is copied from now on is shared, never what was already there (a password...).
+  void readClipboard().then((initial) => {
+    if (generation !== clipboardGeneration) return;
+    lastClipboardText = initial;
+    let reading = false;
+    clipboardTimer = setInterval(() => {
+      if (reading) return;
+      reading = true;
+      const writesBefore = clipboardWrites;
+      void readClipboard()
+        .then((text) => {
+          if (generation !== clipboardGeneration || writesBefore !== clipboardWrites) return;
+          if (text === lastClipboardText) return;
+          lastClipboardText = text;
+          if (text.length > 0 && text.length <= MAX_CLIPBOARD_TEXT) {
+            mainWindow?.webContents.send('clipboard-changed', text);
+          }
+        })
+        .finally(() => {
+          reading = false;
+        });
+    }, CLIPBOARD_POLL_MS);
+  });
+}
+
+// The page starts or stops sharing the clipboard (session start/end, host's choice).
+ipcMain.on('clipboard-sync', (event, enabled: unknown) => {
+  if (!isFromMainWindow(event) || typeof enabled !== 'boolean') return;
+  watchClipboard(enabled);
+});
+
+// Text received from the other computer. Only written while the clipboard is shared.
+ipcMain.on('write-clipboard', (event, text: unknown) => {
+  if (!isFromMainWindow(event) || !clipboardShared) return;
+  if (typeof text !== 'string' || text.length === 0 || text.length > MAX_CLIPBOARD_TEXT) return;
+  lastClipboardText = text;
+  clipboardWrites++;
+  clipboard
+    .writeText(text)
+    .catch((error: unknown) => {
+      console.error('Clipboard write failed', error);
+    })
+    .finally(() => {
+      clipboardWrites++;
+    });
 });
 
 /**

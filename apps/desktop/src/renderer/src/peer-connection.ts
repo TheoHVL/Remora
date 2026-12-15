@@ -136,9 +136,17 @@ export class PeerConnection {
     return this.connection.getStats();
   }
 
-  /** Sends a message to the other peer on the data channel (ignored until it is open). */
-  send(message: unknown): void {
-    if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify(message));
+  /**
+   * Sends a message to the other peer on the data channel. Returns `false` if it was not
+   * sent: channel not open yet, or message bigger than the connection accepts.
+   */
+  send(message: unknown): boolean {
+    if (this.channel?.readyState !== 'open') return false;
+    const json = JSON.stringify(message);
+    const maxSize = this.connection.sctp?.maxMessageSize ?? 65_536;
+    if (new TextEncoder().encode(json).length > maxSize) return false;
+    this.channel.send(json);
+    return true;
   }
 
   /** Stops the screen capture and closes the connection. */
