@@ -1,7 +1,7 @@
 # Roadmap : Remora
 
 > **Remora** : s'accroche à n'importe quel ordinateur, où qu'il soit, pour l'aider à distance.
-> Développement : du 24 novembre au 18 décembre 2026, soit environ 4 semaines (hors mercredis)
+> Développement : du 24 novembre au 18 décembre 2026 pour la version **0.9.0** (fin du stage, environ 4 semaines hors mercredis), puis jusqu'à la version **1.0.0**
 > Auteur : [TheoHVL](https://github.com/TheoHVL)
 
 ---
@@ -15,7 +15,7 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 
 ### Principes
 
-- **Multiplateforme** : Windows, macOS et Linux.
+- **Multiplateforme** : Windows et Linux (macOS après la v1).
 - **Sécurité par défaut** : accord explicite de la personne aidée, flux chiffré de bout en bout, comptes obligatoires pour les techniciens.
 - **Auto-hébergeable** : un seul serveur Linux avec Docker suffit à faire fonctionner l'ensemble.
 - **Open source** : code sous licence MIT.
@@ -24,24 +24,24 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 
 ## 2. Choix techniques
 
-| Domaine                    | Choix                                  | Pourquoi                                                  |
-| -------------------------- | -------------------------------------- | --------------------------------------------------------- |
-| Langage                    | **TypeScript 6** partout               | Typage statique : erreurs détectées à la compilation      |
-| Organisation du code       | **Monorepo** (npm workspaces)          | Client, serveur et types partagés dans un seul repo       |
-| Appli de bureau            | **Electron** + electron-vite           | Multi-OS, WebRTC intégré, même langage que le serveur     |
-| Vidéo + données temps réel | **WebRTC**                             | Vidéo compressée, chiffrement DTLS, passage du NAT (ICE)  |
-| Souris / clavier           | **libnut** (`@nut-tree-fork/libnut-*`) | Simulation des entrées sur les 3 OS, sans dépendances     |
-| Serveur                    | **Node.js + Fastify + ws**             | API REST (comptes) + WebSocket (signalisation)            |
-| Base de données            | **SQLite** (better-sqlite3)            | Aucun serveur à installer, adapté aux petits déploiements |
-| Validation des messages    | **zod**                                | Vérification à l'exécution de tout message reçu           |
-| Mots de passe              | **argon2id**                           | Algorithme de hachage recommandé (OWASP)                  |
-| Authentification           | **JWT** courts + refresh token         | Standard, sans état côté serveur                          |
-| Relais réseau              | **coturn** (STUN + TURN)               | Traversée des NAT et relais quand le direct est bloqué    |
-| HTTPS / WSS                | **Caddy** + Let's Encrypt              | Certificats gratuits et automatiques                      |
-| Déploiement serveur        | **Docker Compose**                     | Serveur, coturn et Caddy lancés en une commande           |
-| Tests                      | **Vitest**                             | Rapide, natif TypeScript                                  |
-| Qualité                    | ESLint + Prettier + **GitHub Actions** | CI à chaque push / PR                                     |
-| Installateurs              | **electron-builder**                   | `.exe`, `.dmg`, `.AppImage` / `.deb`                      |
+| Domaine                    | Choix                                  | Pourquoi                                                 |
+| -------------------------- | -------------------------------------- | -------------------------------------------------------- |
+| Langage                    | **TypeScript 6** partout               | Typage statique : erreurs détectées à la compilation     |
+| Organisation du code       | **Monorepo** (npm workspaces)          | Client, serveur et types partagés dans un seul repo      |
+| Appli de bureau            | **Electron** + electron-vite           | Multi-OS, WebRTC intégré, même langage que le serveur    |
+| Vidéo + données temps réel | **WebRTC**                             | Vidéo compressée, chiffrement DTLS, passage du NAT (ICE) |
+| Souris / clavier           | **libnut** (`@nut-tree-fork/libnut-*`) | Simulation des entrées sur les 3 OS, sans dépendances    |
+| Serveur                    | **Node.js + ws**                       | WebSocket : signalisation et connexion des techniciens   |
+| Base de données            | **SQLite** (`node:sqlite`)             | Intégrée à Node.js, aucun serveur ni module natif        |
+| Validation des messages    | **zod**                                | Vérification à l'exécution de tout message reçu          |
+| Mots de passe              | **argon2id**                           | Algorithme de hachage recommandé (OWASP)                 |
+| Authentification           | **Jeton de session** opaque            | Stocké haché sur le serveur, révocable à tout moment     |
+| Relais réseau              | **coturn** (STUN + TURN)               | Traversée des NAT et relais quand le direct est bloqué   |
+| HTTPS / WSS                | **Caddy** + Let's Encrypt              | Certificats gratuits et automatiques                     |
+| Déploiement serveur        | **Docker Compose**                     | Serveur, coturn et Caddy lancés en une commande          |
+| Tests                      | **Vitest**                             | Rapide, natif TypeScript                                 |
+| Qualité                    | ESLint + Prettier + **GitHub Actions** | CI à chaque push / PR                                    |
+| Installateurs              | **electron-builder**                   | `.exe`, `.AppImage` / `.deb`                             |
 
 ### Hébergement
 
@@ -58,7 +58,7 @@ Remora est une application de prise en main à distance (dans l'esprit d'AnyDesk
 ```
                          ┌──────────────── VPS (Docker Compose) ────────────────┐
                          │  Caddy (HTTPS/WSS)                                    │
-                         │     └─► Serveur Node.js : API REST + signalisation    │
+                         │     └─► Serveur Node.js : comptes + signalisation     │
                          │            └─► SQLite (comptes, postes, journaux)     │
                          │  coturn (STUN/TURN, UDP 3478 + plage de relais)       │
                          └───────────────────────────────────────────────────────┘
@@ -86,7 +86,7 @@ remora/
 
 - **Client** (la personne aidée) : télécharge l'appli, communique son ID et son mot de passe, accepte la demande. Pas de compte nécessaire.
 - **Technicien** : doit être **connecté à un compte** pour lancer une prise en main. C'est la sécurité principale pour une appli exposée sur Internet.
-- **Admin** : crée les comptes techniciens et consulte le journal des sessions.
+- **Admin** : crée les comptes techniciens (en ligne de commande sur le serveur) et consulte le journal des sessions.
 
 ---
 
@@ -159,8 +159,8 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
 - ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Table `devices` (ID permanent) après la v1.
 - ✅ Connexion technicien par le WebSocket : mot de passe haché avec argon2id, puis **jeton de session** de 7 jours (stocké haché, révocable : plus simple et plus sûr qu'un JWT ici). Blocage du compte pendant 5 minutes après 10 échecs.
-- ✅ Seul un **technicien connecté** peut lancer une demande de connexion. L'appli garde le jeton chiffré par le système (DPAPI, Trousseau macOS, Secret Service sous Linux), et ne l'envoie qu'au serveur qui l'a donné.
-- ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** (⌘⌥Q sur macOS) coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
+- ✅ Seul un **technicien connecté** peut lancer une demande de connexion. L'appli garde le jeton chiffré par le système (DPAPI sous Windows, Secret Service sous Linux), et ne l'envoie qu'au serveur qui l'a donné.
+- ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
 - ✅ Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
 - ⏸️ Reporté après la v1 : **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
 - ✅ **Journal des sessions** : qui, quel poste, début, fin, durée (`list-sessions`)
@@ -168,12 +168,13 @@ Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
 ---
 
-### Phase 4 : Fonctionnalités de confort (14 → 15 déc.)
+### Phase 4 : Fonctionnalités de confort (15 → 17 déc.)
 
 Par ordre de priorité :
 
 - ✅ **Son** de l'ordinateur distant (Windows) : bouton muet et réglage du volume côté technicien, bandeau « Votre écran et le son sont partagés » côté hôte. Si le son ne peut pas être capturé, l'écran seul est partagé. Sous Linux, la capture du son système n'est pas disponible : limite documentée.
 - ✅ **Presse-papiers partagé** (texte, dans les deux sens), activable ou désactivable à tout moment par la personne aidée. Seul ce qui est copié pendant la session est partagé, jamais le contenu déjà présent ; textes limités à 50 000 caractères
+- 🟧 **Historique des sessions dans l'appli**, des deux côtés : le technicien voit ses sessions (journal du serveur), la personne aidée voit qui s'est connecté à son poste, quand et combien de temps (enregistré sur son PC, sans compte)
 - 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale
 - 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : boutons dédiés dans la barre d'outils
 - 🟨 Masquer le curseur distant et n'afficher que le curseur local (latence perçue plus faible)
@@ -193,7 +194,7 @@ Objectif : se connecter à un poste sans que personne ne clique sur « Accepter 
 - 🟧 Le bandeau de session reste **toujours visible**, et chaque accès est journalisé
 - 🟨 Lancement automatique au démarrage du système
 
-> ⚠️ Sous **Wayland** (Ubuntu récent), le système demande à chaque session quel écran partager : l'accès sans surveillance y est impossible sans quelqu'un devant l'écran. Décision à prendre : le limiter à Windows, macOS et Linux sous X11, et documenter la limite.
+> ⚠️ Sous **Wayland** (Ubuntu récent), le système demande à chaque session quel écran partager : l'accès sans surveillance y est impossible sans quelqu'un devant l'écran. Décision à prendre : le limiter à Windows et Linux sous X11, et documenter la limite.
 
 ---
 
@@ -208,21 +209,23 @@ Deux habitudes réduisent le risque de la dernière semaine :
 
 ### Phase 6 : Finitions et livraison (17 → 18 déc.)
 
-- 17 déc. : installateurs et tests sur les trois systèmes
-- 18 déc. : documentation, démo et livraison
+- 17 déc. : passe de design, installateurs et tests sur les deux systèmes
+- 18 déc. : gel du code à 13 h, puis documentation, démo et version **v0.9.0**
+- Ensuite : fin des fonctions prévues, tests complets et version **v1.0.0**
 
-- 🟥 Installateurs Windows / macOS / Linux (electron-builder), construits par la CI sur les 3 OS
+- 🟥 Installateurs Windows / Linux (electron-builder), construits par la CI sur les 2 systèmes
+- 🟧 **Passe de design**, style « Aero » : verre dépoli, eau et bulles, thèmes clair et sombre. Accueil en un carré coupé en deux triangles (turquoise : ce poste, bleu : poste distant), logo traversé par la coupe. Bandeau de l'hôte et fenêtre d'accord opaques, toujours lisibles.
 - 🟥 Documentation : `README` (installation, usage), `docs/architecture.md`, `docs/protocole.md`, `docs/securite.md`
 - 🟥 Captures d'écran / GIF de démo
 - 🟥 Démo + guide de déploiement et de maintenance (`docs/deploiement.md`)
 - 🟧 Finitions de l'interface : états vides, messages d'erreur, accessibilité (clavier, contrastes)
 - 🟧 `SECURITY.md` : comment signaler une faille en privé
-- 🟧 **Systèmes supportés** documentés (versions minimales de Windows, macOS et Linux), test sur un Mac récent
+- 🟧 **Systèmes supportés** documentés (versions minimales de Windows et Linux)
 - 🟧 Configuration VS Code partagée (`.vscode/launch.json`, extensions recommandées) et fins de ligne fixées dans Git (`.gitattributes`)
 - 🟨 Tester une chaîne de connexions (PC 1 → PC 2 → PC 3)
-- 🟧 Tag de version `v1.0.0` + _release_ GitHub avec les installateurs
+- 🟧 Tag de version `v0.9.0` + _release_ GitHub avec les installateurs (18 déc.), puis `v1.0.0`
 
-> Note : les installateurs **non signés** affichent un avertissement (SmartScreen sous Windows, Gatekeeper sous macOS). La signature de code (payante) est hors périmètre de la v1 : la limite est documentée.
+> Note : les installateurs **non signés** affichent un avertissement (SmartScreen sous Windows). La signature de code (payante) est hors périmètre de la v1 : la limite est documentée.
 
 ---
 
@@ -259,9 +262,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 | ------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
 | Planning serré (4 semaines, 6 phases)                                                       | Fonctions inachevées            | Priorités 🟥 d'abord, les 🟨 sautent en premier                    |
 | Wayland (Linux) bloque la capture et la simulation des entrées                              | Linux limité                    | Cibler X11, documenter la limite                                   |
-| Wayland impose le choix de l'écran à chaque session                                         | Pas d'accès sans surveillance   | Accès sans surveillance limité à Windows, macOS et X11             |
-| Permissions macOS (Accessibilité, Enregistrement de l'écran)                                | Appli « muette » sur Mac        | Écran d'aide qui guide l'utilisateur                               |
-| Anciennes versions de macOS (Node.js et Electron récents refusent de démarrer)              | Mac anciens non supportés       | Documenter les versions minimales, tester sur un Mac récent        |
+| Wayland impose le choix de l'écran à chaque session                                         | Pas d'accès sans surveillance   | Accès sans surveillance limité à Windows et X11                    |
 | Écrans UAC / appli lancée en admin, Gestionnaire des tâches (Windows)                       | Impossible de cliquer dessus    | Documenter. Un service Windows est hors périmètre.                 |
 | Capture d'écran très lente sur certains PC Windows (0 à 5 images/s, même dans Edge)         | Image saccadée                  | Documenter, diagnostic de la capture affiché au technicien         |
 | TypeScript 7 pas encore supporté par typescript-eslint                                      | Outils de qualité inutilisables | Rester sur TypeScript 6 et migrer quand l'écosystème suivra        |
@@ -280,7 +281,10 @@ Deux habitudes réduisent le risque de la dernière semaine :
 - [x] TypeScript 6 plutôt que 7 (compatibilité avec typescript-eslint)
 - [x] Hébergement de l'instance de démonstration : Azure for Students (inscription à Oracle Cloud refusée par son contrôle anti-fraude)
 - [x] Accès sans surveillance, chat, multi-écrans, page admin et double authentification reportés après la v1 (priorité au son, au presse-papiers et aux fichiers)
-- [x] Mode affichage seul / contrôle : décidé par l'hôte, jamais par le technicien
+- [x] Mode affichage seul / contrôle, et partage du presse-papiers : décidés par l'hôte, jamais par le technicien
+- [x] macOS retiré du périmètre de la v1, pour concentrer le temps restant sur le son, le presse-papiers et les fichiers : prévu après la v1
+- [x] Comptes pour les techniciens uniquement : la personne aidée n'a pas de compte, son historique est enregistré sur son poste
+- [x] Livraison en deux temps : **v0.9.0** le 18 décembre (fin du stage), **v1.0.0** une fois toutes les fonctions prévues terminées et testées
 - [ ] RGPD : le journal des sessions contient des données personnelles. Il faut informer les utilisateurs et définir une durée de conservation.
 - [x] Langues : code et commentaires en anglais, documentation en français, interface en français et en anglais
 
@@ -292,11 +296,13 @@ Deux habitudes réduisent le risque de la dernière semaine :
 - **Chat** texte pendant la session.
 - **Multi-écrans** : liste des écrans, changement à chaud (`replaceTrack`), bonnes coordonnées souris.
 - **Page admin** (liste des techniciens et des sessions) et **double authentification** (TOTP) pour les techniciens.
+- **Codes d'invitation** pour créer les comptes techniciens : l'admin génère un code à usage unique, le technicien choisit lui-même son mot de passe dans l'appli.
+- **macOS** : installateur `.dmg`, permissions (Accessibilité, Enregistrement de l'écran) avec un écran d'aide, raccourci d'urgence ⌘⌥Q, test sur un Mac récent.
 
 - **Module « Maintenance »** : analyse du disque du poste aidé (doublons détectés par empreinte SHA-256, fichiers temporaires, caches, gros fichiers), rapport envoyé au technicien, **validation de la liste par la personne aidée** avant toute suppression, passage par la corbeille et journalisation.
 - **Mode jeu / faible latence** : souris relative, son, manette virtuelle. Nécessiterait une capture et un encodage natifs (C/C++).
 - **API d'automatisation** (scripts, agents) : uniquement avec consentement explicite, droits limités et journal de chaque action.
-- **Signature de code** des installateurs (Windows, macOS).
+- **Signature de code** des installateurs.
 
 ---
 
@@ -308,7 +314,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 | 0 · Fondations             | ✅ terminée le 26 nov.                             |
 | 1 · Cœur                   | ✅ terminée le 1er déc., passe de design le 4 déc. |
 | 2 · Internet               | ✅ terminée le 11 déc., fluidité vidéo le 14 déc.  |
-| 3 · Comptes                | ⏳ 14 → 15 déc.                                    |
-| 4 · Confort                | ⏳ 17 déc., réduite (le reste après la v1)         |
+| 3 · Comptes                | ✅ terminée le 15 déc.                             |
+| 4 · Confort                | ⏳ son et presse-papiers ✅ 15 déc., suite le 17   |
 | 5 · Sans surveillance      | ⏸️ reportée après la v1                            |
-| 6 · Livraison              | ⏳ 17 → 18 déc.                                    |
+| 6 · Livraison              | ⏳ v0.9.0 le 18 déc., v1.0.0 ensuite               |
