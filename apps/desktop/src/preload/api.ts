@@ -21,6 +21,15 @@ export interface RemoraApi {
   loadLogin(): Promise<{ serverUrl: string; token: string } | null>;
   /** Saves the login token, encrypted by the system. `null` forgets it. */
   saveLogin(login: { serverUrl: string; token: string } | null): Promise<void>;
+  /**
+   * Starts or stops sharing the clipboard: while on, each text copied on this computer is
+   * given to `onClipboardChange`, and `writeClipboard` is allowed.
+   */
+  setClipboardSync(enabled: boolean): void;
+  /** Called with each new text copied on this computer while the clipboard is shared. */
+  onClipboardChange(listener: (text: string) => void): void;
+  /** Puts text received from the other computer in this computer's clipboard. */
+  writeClipboard(text: string): void;
   /** Host side: called when the user pressed the emergency shortcut. */
   onEmergencyStop(listener: () => void): void;
   /** Host side: reproduces one mouse or keyboard event received from the viewer. */

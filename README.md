@@ -18,13 +18,17 @@ Disponibles :
 
 - Partage d'écran et contrôle à distance (souris, clavier), mode **affichage seul** choisi par la personne aidée
 - Connexion par ID et mot de passe à usage unique, avec **accord explicite** de la personne aidée
+- Fonctionnement par Internet (WebRTC + relais TURN)
+- Comptes techniciens : connexion obligatoire pour prendre la main, nom vérifié affiché à la personne aidée, journal des sessions sur le serveur
+- **Arrêt d'urgence** côté personne aidée (Ctrl+Alt+Q)
+- Son de l'ordinateur distant (Windows), avec bouton muet et réglage du volume
+- Presse-papiers partagé (texte), que la personne aidée peut couper à tout moment
 - Plein écran, interface en français et en anglais, thème clair ou sombre
 
 Prévues pour la v1 :
 
-- Fonctionnement par Internet (WebRTC + relais TURN)
-- Comptes techniciens et journal des sessions
-- Son, presse-papiers partagé, transfert de fichiers
+- Historique des sessions dans l'application
+- Transfert de fichiers
 
 Après la v1 : accès sans surveillance, multi-écrans, chat.
 

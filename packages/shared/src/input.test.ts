@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseHostEvent, parseInputEvent } from './input.js';
+import {
+  MAX_CLIPBOARD_TEXT,
+  parseHostEvent,
+  parseInputEvent,
+  parseViewerMessage,
+} from './input.js';
 
 const json = (value: unknown) => JSON.stringify(value);
 
@@ -62,5 +67,37 @@ describe('parseHostEvent', () => {
         json({ type: 'encoder-stats', encoder: null, limitation: 'gpu', captureFps: null }),
       ),
     ).toBeNull();
+  });
+});
+
+describe('clipboard messages', () => {
+  const clipboard = (text: string) => json({ type: 'clipboard', text });
+
+  it('accepts copied text in both directions', () => {
+    expect(parseViewerMessage(clipboard('ping 8.8.8.8'))).toEqual({
+      type: 'clipboard',
+      text: 'ping 8.8.8.8',
+    });
+    expect(parseHostEvent(clipboard('C:\\Users'))?.type).toBe('clipboard');
+  });
+
+  it('rejects empty or too long text', () => {
+    expect(parseViewerMessage(clipboard(''))).toBeNull();
+    expect(parseViewerMessage(clipboard('a'.repeat(MAX_CLIPBOARD_TEXT + 1)))).toBeNull();
+  });
+
+  it('never lets clipboard text through as an input event', () => {
+    expect(parseInputEvent(clipboard('text'))).toBeNull();
+  });
+
+  it('still accepts mouse and keyboard from the viewer', () => {
+    expect(parseViewerMessage(json({ type: 'mouse-move', x: 0, y: 0 }))?.type).toBe('mouse-move');
+  });
+
+  it('tells the viewer whether the clipboard is shared', () => {
+    expect(parseHostEvent(json({ type: 'clipboard-mode', allowed: false }))).toEqual({
+      type: 'clipboard-mode',
+      allowed: false,
+    });
   });
 });

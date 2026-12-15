@@ -21,5 +21,13 @@ export type {
   ServerMessage,
   SignalData,
 } from './protocol.js';
-export { hostEventSchema, inputEventSchema, parseHostEvent, parseInputEvent } from './input.js';
-export type { HostEvent, InputEvent } from './input.js';
+export {
+  hostEventSchema,
+  inputEventSchema,
+  MAX_CLIPBOARD_TEXT,
+  parseHostEvent,
+  parseInputEvent,
+  parseViewerMessage,
+  viewerMessageSchema,
+} from './input.js';
+export type { HostEvent, InputEvent, ViewerMessage } from './input.js';
