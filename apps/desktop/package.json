@@ -29,6 +29,8 @@
     "@nut-tree-fork/libnut-win32": "^2.7.5"
   },
   "devDependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@remora/shared": "^0.0.0",
     "electron": "45.5.0",
     "electron-builder": "^26.18.0",
