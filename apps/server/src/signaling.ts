@@ -81,6 +81,22 @@ export function startSignalingServer(
     return turn ? { iceServers: createIceServers(turn) } : {};
   }
 
+  /** A technician only ever gets their own sessions; nothing without an account. */
+  function sendHistory(client: Client): void {
+    if (!client.user || !sessionLog) return;
+    const entries = sessionLog
+      .forUser(client.user.id)
+      .map(({ id, hostId, hostName, label, startedAt, endedAt }) => ({
+        id,
+        hostId,
+        hostName,
+        label,
+        startedAt,
+        endedAt,
+      }));
+    send(client, { type: 'history', entries });
+  }
+
   function reject(viewer: Client, reason: RejectReason): void {
     send(viewer, { type: 'rejected', reason });
   }
@@ -109,6 +125,10 @@ export function startSignalingServer(
     client.sessionLogId = null;
     peer.sessionLogId = null;
     send(peer, { type: 'session-ended' });
+    // The technician's history now shows the session's duration (sendHistory skips the side
+    // without an account, and a closed socket).
+    sendHistory(client);
+    sendHistory(peer);
   }
 
   function handleMessage(client: Client, message: ClientMessage): void {
@@ -165,12 +185,13 @@ export function startSignalingServer(
         if (message.accepted) {
           client.peer = viewer;
           viewer.peer = client;
+          const hostName = message.hostName || undefined;
           if (sessionLog && viewer.user && client.hostId) {
-            const id = sessionLog.start(viewer.user, client.hostId);
+            const id = sessionLog.start(viewer.user, client.hostId, hostName ?? null);
             client.sessionLogId = id;
             viewer.sessionLogId = id;
           }
-          send(viewer, { type: 'accepted', ...iceServersField() });
+          send(viewer, { type: 'accepted', ...iceServersField(), hostName });
         } else {
           reject(viewer, message.reason ?? 'declined');
         }
@@ -229,6 +250,16 @@ export function startSignalingServer(
         if (client.token) accounts?.logout(client.token);
         client.user = null;
         client.token = null;
+        break;
+
+      case 'get-history':
+        sendHistory(client);
+        break;
+
+      case 'rename-session':
+        if (client.user && sessionLog?.rename(client.user.id, message.id, message.label)) {
+          sendHistory(client);
+        }
         break;
     }
   }

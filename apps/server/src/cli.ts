@@ -26,7 +26,9 @@ function formatSession(entry: SessionEntry): string {
     const minutes = Math.round((entry.endedAt - entry.startedAt) / 60_000);
     duration = `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
   }
-  return `${start} UTC\t${duration}\t${entry.username}\t${entry.hostId}`;
+  const device = entry.hostName ? `${entry.hostId} (${entry.hostName})` : entry.hostId;
+  const label = entry.label ? `\t"${entry.label}"` : '';
+  return `${start} UTC\t${duration}\t${entry.username}\t${device}${label}`;
 }
 
 /** Lines of piped input (scripts, tests), read one after the other. */

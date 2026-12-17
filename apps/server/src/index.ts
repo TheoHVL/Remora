@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION } from '@remora/shared';
 import { Accounts } from './accounts.js';
 import { databasePathFromEnv, openDatabase } from './database.js';
-import { SessionLog } from './session-log.js';
+import { retentionDaysFromEnv, SessionLog } from './session-log.js';
 import { startSignalingServer } from './signaling.js';
 import { turnConfigFromEnv } from './turn-credentials.js';
 
@@ -12,6 +12,18 @@ const db = openDatabase(databasePath);
 const accounts = new Accounts(db);
 
 const sessionLog = new SessionLog(db);
+
+// Sessions older than the retention period are deleted at start, then once a day.
+const retentionDays = retentionDaysFromEnv(process.env);
+function purgeOldSessions(): void {
+  const deleted = sessionLog.purge(retentionDays);
+  if (deleted > 0)
+    console.log(
+      `Session log: ${String(deleted)} session(s) older than ${String(retentionDays)} days deleted`,
+    );
+}
+purgeOldSessions();
+setInterval(purgeOldSessions, 24 * 60 * 60 * 1000).unref();
 
 const server = await startSignalingServer(port, { turn, accounts, sessionLog });
 console.log(

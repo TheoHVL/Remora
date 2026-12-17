@@ -3,12 +3,23 @@ import {
   normalizeDeviceId,
   parseHostEvent,
   parseViewerMessage,
+  type HistoryEntry,
   type LoginFailure,
   type RejectReason,
   type ServerMessage,
 } from '@remora/shared';
 import { buildConnectRequest, decideConnectRequest } from './connect-request.js';
-import { clearText, setLabel, setLanguage, setText, t, type TranslationKey } from './i18n.js';
+import {
+  clearText,
+  currentLanguage,
+  setLabel,
+  setLanguage,
+  setText,
+  t,
+  type TranslationKey,
+} from './i18n.js';
+import { formatDuration, formatWhen } from './history-format.js';
+import { addVisit, finishVisit, parseVisits, type HostVisit } from './host-history.js';
 import { generatePassword } from './password.js';
 import { computeCut, type Edge } from './home-shape.js';
 import {
@@ -47,6 +58,16 @@ const CONSENT_TIMEOUT_SECONDS = 60;
 const TOOLBAR_PEEK_MS = 2_500;
 /** Key of the saved settings in the page's storage (kept by Electron in the user's profile). */
 const SETTINGS_KEY = 'remora.settings';
+/** Key of this computer's history (who took control of it), in the same storage. */
+const VISITS_KEY = 'remora.visits';
+/**
+ * How many sessions the "Recent activity" corner shows (the rest is in the history panel):
+ * 2, or 3 in a tall window. More would push the technician's form down.
+ */
+const tallWindow = window.matchMedia('(min-height: 860px)');
+function recentActivityCount(): number {
+  return tallWindow.matches ? 3 : 2;
+}
 /** Emergency disconnect shortcut, as written for the user (registered by the main process). */
 const EMERGENCY_KEYS = navigator.userAgent.includes('Mac') ? '⌘⌥Q' : 'Ctrl+Alt+Q';
 
@@ -75,6 +96,14 @@ const ui = {
   accountName: element('account-name', HTMLElement),
   accountInitial: element('account-initial', HTMLElement),
   viewerTitle: element('viewer-title', HTMLElement),
+  activityList: element('activity-list', HTMLUListElement),
+  activityEmpty: element('activity-empty', HTMLElement),
+  historyOpen: element('history-open', HTMLButtonElement),
+  historyTechnician: element('history-technician', HTMLElement),
+  historyTechnicianList: element('history-technician-list', HTMLUListElement),
+  historyHostList: element('history-host-list', HTMLUListElement),
+  historyHostEmpty: element('history-host-empty', HTMLElement),
+  historyClear: element('history-clear', HTMLButtonElement),
   copyId: element('copy-id', HTMLButtonElement),
   logoutButton: element('logout-button', HTMLButtonElement),
   connectButton: element('connect-button', HTMLButtonElement),
@@ -137,6 +166,15 @@ const savedLoginLoaded = window.remora.loadLogin().then((login) => {
 });
 /** Host side: name of the viewer of the pending request or current session. */
 let viewerName = '';
+/** Host side: this computer's name, sent to the technician once a session is accepted. */
+let hostName = '';
+void window.remora.getHostName().then((name) => {
+  hostName = name;
+});
+/** Host side: start of the current session in this computer's history. */
+let visitStartedAt: number | null = null;
+/** Technician side: their own sessions, sent by the server (empty when logged out). */
+let technicianHistory: HistoryEntry[] = [];
 /** Viewer side: whether the remote screen has been received during this session. */
 let screenReceived = false;
 /**
@@ -191,11 +229,14 @@ function endSession(notifyPeer: boolean, byUser = false): void {
   if (role === 'host') {
     ui.hostBanner.hidden = true;
     renewPassword(); // one-time password: never reusable after a session
+    if (visitStartedAt !== null) saveVisits(finishVisit(loadVisits(), visitStartedAt, Date.now()));
+    visitStartedAt = null;
   }
   ui.viewerSession.hidden = true;
   ui.home.hidden = false;
   setWaiting(false);
   role = 'idle';
+  renderHistory(); // "in progress" becomes a duration, "Clear" is allowed again
 }
 
 // ---------- Host side (the controlled device) ----------
@@ -252,8 +293,11 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
     signaling.send({ type: 'connect-response', accepted: false, reason });
     return;
   }
-  signaling.send({ type: 'connect-response', accepted: true });
+  // The computer's name only now: the user has just agreed to this technician's help.
+  signaling.send({ type: 'connect-response', accepted: true, hostName: hostName || undefined });
   role = 'host';
+  visitStartedAt = Date.now();
+  saveVisits(addVisit(loadVisits(), viewerName, visitStartedAt));
   // Until the user has picked the screen in the system dialog, nothing is shared yet.
   setHostBanner('pending');
   ui.hostBanner.hidden = false;
@@ -442,7 +486,7 @@ function cancelRequest(): void {
   clearText(ui.connectMessage);
 }
 
-function onAccepted(iceServers: RTCIceServer[]): void {
+function onAccepted(iceServers: RTCIceServer[], remoteName?: string): void {
   if (role !== 'waiting') {
     // The host accepted just after we cancelled: close the session right away.
     signaling.send({ type: 'end-session' });
@@ -454,9 +498,10 @@ function onAccepted(iceServers: RTCIceServer[]): void {
   clearText(ui.connectMessage);
   ui.targetPassword.value = '';
   setPasswordVisible(false); // never left visible for the next person at this computer
-  setText(ui.viewerSessionText, 'viewer.connected', {
-    id: formatDeviceId(normalizeDeviceId(ui.targetId.value)),
-  });
+  const id = formatDeviceId(normalizeDeviceId(ui.targetId.value));
+  // textContent through setText: the name comes from the other computer, shown as plain text.
+  if (remoteName) setText(ui.viewerSessionText, 'viewer.connectedNamed', { name: remoteName, id });
+  else setText(ui.viewerSessionText, 'viewer.connected', { id });
   ui.home.hidden = true;
   ui.viewerSession.hidden = false;
 
@@ -544,6 +589,12 @@ function setAccount(next: { username: string; displayName: string } | null): voi
   // textContent (never innerHTML): the name comes from the server and is shown as plain text.
   ui.accountName.textContent = next?.displayName ?? '';
   ui.accountInitial.textContent = next?.displayName.charAt(0).toUpperCase() ?? '';
+  if (next) {
+    signaling.send({ type: 'get-history' });
+  } else {
+    technicianHistory = [];
+    renderHistory();
+  }
 }
 
 /** After each (re)connection to the server: logs in again with the token, if any. */
@@ -601,6 +652,161 @@ function logout(): void {
   clearText(ui.connectMessage);
 }
 
+// ---------- History ----------
+
+function loadVisits(): HostVisit[] {
+  try {
+    return parseVisits(localStorage.getItem(VISITS_KEY), Date.now());
+  } catch {
+    return []; // storage unavailable: no history, the app still works
+  }
+}
+
+function saveVisits(visits: HostVisit[]): void {
+  try {
+    localStorage.setItem(VISITS_KEY, JSON.stringify(visits));
+  } catch (error) {
+    console.error('Could not save the history', error);
+  }
+  renderHistory();
+}
+
+/** One line of history, built with textContent only: names come from the network. */
+interface ActivityItem {
+  direction: 'in' | 'out';
+  startedAt: number;
+  endedAt: number | null;
+  /** Whether a session without an end is the one running now (otherwise: interrupted). */
+  running: boolean;
+  /** The bold part: the technician's name (in) or the computer's name (out). */
+  name: string;
+  /** Technician's session: its number on the server and the computer's ID. */
+  sessionId?: number;
+  hostId?: string;
+  /** Technician's session: the label, or the computer's name, used to pre-fill "Rename". */
+  label?: string;
+}
+
+function visitItems(): ActivityItem[] {
+  return loadVisits().map((visit) => ({
+    direction: 'in',
+    startedAt: visit.startedAt,
+    endedAt: visit.endedAt,
+    running: visit.startedAt === visitStartedAt,
+    name: visit.technician,
+  }));
+}
+
+function technicianItems(): ActivityItem[] {
+  return technicianHistory.map((entry, index) => ({
+    direction: 'out',
+    startedAt: entry.startedAt,
+    endedAt: entry.endedAt,
+    running: index === 0 && role === 'viewer',
+    name: entry.label ?? entry.hostName ?? formatDeviceId(entry.hostId),
+    sessionId: entry.id,
+    hostId: entry.hostId,
+    label: entry.label ?? entry.hostName ?? '',
+  }));
+}
+
+function span(className: string, text = ''): HTMLSpanElement {
+  const element = document.createElement('span');
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function activityLine(item: ActivityItem, withRename: boolean): HTMLLIElement {
+  const li = document.createElement('li');
+  li.className = `activity-item activity-item--${item.direction}`;
+  li.append(span('activity-icon', item.direction === 'in' ? '↙' : '↗'));
+
+  const text = span('activity-text');
+  const line = span('activity-line');
+  const name = document.createElement('strong');
+  name.textContent = item.name;
+  if (item.direction === 'in') line.append(name, t('history.tookControl'));
+  else line.append(t('history.youHelped'), name);
+
+  const now = Date.now();
+  const meta = [formatWhen(item.startedAt, now, currentLanguage(), t)];
+  if (item.endedAt !== null) meta.push(formatDuration(item.endedAt - item.startedAt, t));
+  else meta.push(t(item.running ? 'history.running' : 'history.interrupted'));
+  // A named computer also shows its ID, to check it against what the person read out.
+  if (item.hostId && item.name !== formatDeviceId(item.hostId)) {
+    meta.push(formatDeviceId(item.hostId).replaceAll(' ', '\u00a0')); // never split over 2 lines
+  }
+  text.append(line, span('activity-meta', meta.join(' · ')));
+  li.append(text);
+
+  if (withRename && item.sessionId !== undefined) {
+    const sessionId = item.sessionId;
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.className = 'link-button activity-rename';
+    rename.textContent = t('history.rename');
+    rename.addEventListener('click', () => {
+      showRenameForm(li, sessionId, item.label ?? '');
+    });
+    li.append(rename);
+  }
+  return li;
+}
+
+/** Replaces a line by a small form to name the session ("Mrs Smith - printer"). */
+function showRenameForm(li: HTMLLIElement, sessionId: number, label: string): void {
+  const form = document.createElement('form');
+  form.className = 'rename-form';
+  const input = document.createElement('input');
+  input.className = 'input';
+  input.maxLength = 64;
+  input.value = label;
+  input.setAttribute('aria-label', t('history.rename'));
+  const save = document.createElement('button');
+  save.className = 'button';
+  save.textContent = t('history.renameSave');
+  form.append(input, save);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // The server checks that this session is the technician's own, then sends the new history.
+    signaling.send({ type: 'rename-session', id: sessionId, label: input.value.trim() });
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation(); // closes the form, not the whole panel
+      renderHistory();
+    }
+  });
+  li.replaceChildren(form);
+  input.focus();
+  input.select();
+}
+
+/** "Recent activity" corner, and the history panel. Called after every change. */
+function renderHistory(): void {
+  const visits = visitItems();
+  const sessions = technicianItems();
+  const recent = [...visits, ...sessions]
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .slice(0, recentActivityCount());
+  ui.activityList.replaceChildren(...recent.map((item) => activityLine(item, false)));
+  ui.activityEmpty.hidden = recent.length > 0;
+  ui.historyOpen.hidden = recent.length === 0;
+
+  ui.historyTechnician.hidden = ui.accountBar.hidden;
+  ui.historyTechnicianList.replaceChildren(...sessions.map((item) => activityLine(item, true)));
+  ui.historyHostList.replaceChildren(...visits.map((item) => activityLine(item, false)));
+  ui.historyHostEmpty.hidden = visits.length > 0;
+  ui.historyClear.hidden = visits.length === 0 || role === 'host';
+}
+
+/** Only this computer's list: the technician's sessions are kept by the server. */
+function clearVisits(): void {
+  if (role === 'host') return; // the current session's line stays until it ends
+  saveVisits([]);
+}
+
 // ---------- Settings (language and theme) ----------
 
 function loadSettings(): Settings {
@@ -624,6 +830,7 @@ let settings = loadSettings();
 /** Applies the settings right away: no restart needed. */
 function applySettings(): void {
   setLanguage(settings.language); // translates the whole page again
+  renderHistory(); // dates and durations are written in the language too
   window.remora.setTheme(settings.theme);
   ui.languageSelect.value = settings.language;
   ui.themeSelect.value = settings.theme;
@@ -680,7 +887,11 @@ function onServerMessage(message: ServerMessage): void {
       closeConsent();
       break;
     case 'accepted':
-      onAccepted(message.iceServers ?? []);
+      onAccepted(message.iceServers ?? [], message.hostName);
+      break;
+    case 'history':
+      technicianHistory = message.entries;
+      renderHistory();
       break;
     case 'rejected':
       onRejected(message.reason);
@@ -795,7 +1006,18 @@ function layoutHome(): void {
    * (remembered while it is shown), so that the two layouts never take turns.
    */
   if (!module.classList.contains('module--compact')) stackedFormHeight = moduleBody.offsetHeight;
-  module.classList.toggle('module--compact', cutFor(stackedFormHeight).cramped);
+  // Also when the stacked form doesn't fit under the technician's name and the title.
+  const moduleStyle = getComputedStyle(module);
+  const needed =
+    (module.querySelector<HTMLElement>('.module-top')?.offsetHeight ?? 0) +
+    Number.parseFloat(moduleStyle.rowGap || '0') +
+    stackedFormHeight +
+    Number.parseFloat(moduleStyle.paddingTop) +
+    Number.parseFloat(moduleStyle.paddingBottom);
+  module.classList.toggle(
+    'module--compact',
+    cutFor(stackedFormHeight).cramped || needed > module.clientHeight,
+  );
   const cut = cutFor(moduleBody.offsetHeight);
   hull.style.clipPath = cut.blockClip;
   module.style.clipPath = cut.moduleClip;
@@ -805,6 +1027,7 @@ function layoutHome(): void {
   joint.style.left = `${String(Math.round(cut.joint.x - homeRect.left))}px`;
   joint.style.top = `${String(Math.round(cut.joint.y - homeRect.top))}px`;
 }
+tallWindow.addEventListener('change', renderHistory);
 const homeObserver = new ResizeObserver(layoutHome);
 homeObserver.observe(ui.home);
 for (const part of ui.home.querySelectorAll('.corner, .module-top, .module-body, .hull-top')) {
@@ -840,6 +1063,7 @@ setPasswordVisible(false);
 setMuted(false);
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
+ui.historyClear.addEventListener('click', clearVisits);
 ui.copyId.addEventListener('click', () => {
   void copyDeviceId();
 });

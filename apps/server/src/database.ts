@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 /**
  * Tables, created on first start. `IF NOT EXISTS`: running it again on an existing database
- * changes nothing. A later version that changes a table will add a numbered migration.
+ * changes nothing. Columns added later are in ADDED_COLUMNS.
  */
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS users (
@@ -32,7 +32,28 @@ const SCHEMA = `
     started_at INTEGER NOT NULL,
     ended_at   INTEGER
   );
+  CREATE INDEX IF NOT EXISTS sessions_log_by_user ON sessions_log (user_id, started_at);
 `;
+
+/**
+ * Columns added after the first version, for databases created before them. SQLite has no
+ * "ADD COLUMN IF NOT EXISTS": the existing columns are read first.
+ */
+const ADDED_COLUMNS: readonly { table: string; column: string; definition: string }[] = [
+  // Name of the helped computer, sent by it once its user accepted.
+  { table: 'sessions_log', column: 'host_name', definition: 'TEXT' },
+  // Label the technician gave to the session.
+  { table: 'sessions_log', column: 'label', definition: 'TEXT' },
+];
+
+function addMissingColumns(db: DatabaseSync): void {
+  for (const { table, column, definition } of ADDED_COLUMNS) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    if (!columns.some((existing) => existing.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  }
+}
 
 /** Where the database file is: `DATABASE_PATH`, or `data/remora.db` next to where it runs. */
 export function databasePathFromEnv(env: NodeJS.ProcessEnv): string {
@@ -51,5 +72,6 @@ export function openDatabase(path: string): DatabaseSync {
   // Readers don't block the writer: better when the CLI and the server use the base together.
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  addMissingColumns(db);
   return db;
 }

@@ -39,6 +39,29 @@ const iceServerSchema = z.object({
 /** Optional so that a server without STUN/TURN (local network, tests) stays compatible. */
 const iceServersSchema = z.array(iceServerSchema).max(4).optional();
 
+/** Most entries a technician's history holds (the most recent ones). */
+export const MAX_HISTORY_ENTRIES = 50;
+
+/**
+ * A computer's name, or the label a technician gives to a session ("Mrs Smith - printer").
+ * Plain text, shown with textContent: never interpreted as HTML.
+ */
+const nameSchema = z.string().trim().max(64);
+
+/** One session of the logged-in technician, as kept by the server. */
+const historyEntrySchema = z.object({
+  id: z.number().int().positive(),
+  hostId: deviceIdSchema,
+  /** Name of the computer, sent by it only after its user accepted. `null`: not sent. */
+  hostName: z.string().max(64).nullable(),
+  /** Label chosen by the technician, shown instead of the computer's name. */
+  label: z.string().max(64).nullable(),
+  /** Unix time in milliseconds. */
+  startedAt: z.number(),
+  /** `null` while the session is running (or if the server stopped during it). */
+  endedAt: z.number().nullable(),
+});
+
 /** Why a connection request was refused. Codes, not sentences, so the UI can translate them. */
 export const rejectReasonSchema = z.enum([
   'unknown-device', // no host with this ID is online
@@ -80,6 +103,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('connect-response'),
     accepted: z.boolean(),
     reason: rejectReasonSchema.optional(),
+    /** The computer's name, only sent with `accepted: true`: the user has agreed by then. */
+    hostName: nameSchema.optional(),
   }),
   /** Viewer gives up on its pending request. */
   z.object({ type: z.literal('cancel-request') }),
@@ -99,6 +124,14 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('authenticate'), token: z.string().min(1).max(100) }),
   /** The token can no longer be used. */
   z.object({ type: z.literal('logout') }),
+  /** Technician asks for their own recent sessions: the server answers with `history`. */
+  z.object({ type: z.literal('get-history') }),
+  /** Technician names one of their sessions. An empty label goes back to the computer's name. */
+  z.object({
+    type: z.literal('rename-session'),
+    id: z.number().int().positive(),
+    label: nameSchema,
+  }),
 ]);
 
 // ---------- Server -> app ----------
@@ -113,7 +146,12 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     iceServers: iceServersSchema,
   }),
   z.object({ type: z.literal('request-cancelled') }),
-  z.object({ type: z.literal('accepted'), iceServers: iceServersSchema }),
+  z.object({
+    type: z.literal('accepted'),
+    iceServers: iceServersSchema,
+    /** The host computer's name, if it sent one. */
+    hostName: z.string().max(64).optional(),
+  }),
   z.object({ type: z.literal('rejected'), reason: rejectReasonSchema }),
   z.object({ type: z.literal('signal'), data: signalDataSchema }),
   z.object({ type: z.literal('session-ended') }),
@@ -128,9 +166,15 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     expiresAt: z.number().optional(),
   }),
   z.object({ type: z.literal('login-failed'), reason: loginFailureSchema }),
+  /** The technician's own sessions, most recent first. Also sent after a change. */
+  z.object({
+    type: z.literal('history'),
+    entries: z.array(historyEntrySchema).max(MAX_HISTORY_ENTRIES),
+  }),
 ]);
 
 export type SignalData = z.infer<typeof signalDataSchema>;
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type IceServer = z.infer<typeof iceServerSchema>;
 export type RejectReason = z.infer<typeof rejectReasonSchema>;
 export type LoginFailure = z.infer<typeof loginFailureSchema>;

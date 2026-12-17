@@ -55,6 +55,28 @@
       </div>
     </header>
 
+    <!-- Whole history: this computer's visits (kept on it) and the technician's sessions -->
+    <div id="history-panel" class="settings-panel history-panel" popover>
+      <h2 data-i18n="history.title"></h2>
+      <section id="history-technician" hidden>
+        <h3 data-i18n="history.yourSessions"></h3>
+        <p class="settings-hint" data-i18n="history.renameHint"></p>
+        <ul id="history-technician-list" class="activity-list"></ul>
+      </section>
+      <section>
+        <h3 data-i18n="history.thisComputer"></h3>
+        <p class="settings-hint" data-i18n="history.thisComputerHint"></p>
+        <ul id="history-host-list" class="activity-list"></ul>
+        <p id="history-host-empty" class="empty" data-i18n="history.noVisit"></p>
+        <button
+          id="history-clear"
+          type="button"
+          class="link-button link-button--danger"
+          data-i18n="history.clear"
+        ></button>
+      </section>
+    </div>
+
     <!-- Keyboard shortcuts (also opened with F1) -->
     <div id="shortcuts-panel" class="settings-panel shortcuts-panel" popover>
       <h2 data-i18n="shortcuts.title"></h2>
@@ -156,7 +178,16 @@
       -->
       <aside class="corner corner--activity" aria-labelledby="activity-title">
         <h2 id="activity-title" data-i18n="activity.title"></h2>
-        <p class="empty" data-i18n="activity.empty"></p>
+        <ul id="activity-list" class="activity-list"></ul>
+        <p id="activity-empty" class="empty" data-i18n="activity.empty"></p>
+        <button
+          id="history-open"
+          type="button"
+          class="link-button"
+          popovertarget="history-panel"
+          data-i18n="history.all"
+          hidden
+        ></button>
       </aside>
 
       <aside class="corner corner--files" aria-labelledby="files-title">
@@ -365,6 +396,7 @@
         <li data-i18n="consent.controls"></li>
         <li id="consent-stop"></li>
       </ul>
+      <p class="consent-privacy" data-i18n="consent.privacy"></p>
       <div class="consent-actions">
         <button
           id="consent-decline"

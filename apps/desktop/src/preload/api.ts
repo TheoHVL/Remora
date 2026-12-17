@@ -17,6 +17,11 @@ export interface RemoraApi {
    * shortcut works (another app may already use these keys).
    */
   setHostSession(active: boolean): Promise<boolean>;
+  /**
+   * Host side: this computer's name (e.g. "PC-ACCUEIL"), so the technician can tell their
+   * sessions apart. Only sent once the user has accepted a session.
+   */
+  getHostName(): Promise<string>;
   /** Technician login saved at the last launch, with the server it belongs to. */
   loadLogin(): Promise<{ serverUrl: string; token: string } | null>;
   /** Saves the login token, encrypted by the system. `null` forgets it. */

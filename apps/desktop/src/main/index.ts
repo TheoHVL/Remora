@@ -1,4 +1,5 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import {
   app,
@@ -184,6 +185,12 @@ ipcMain.on('clear-attention', (event) => {
 function isFromMainWindow(event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {
   return mainWindow !== null && event.sender === mainWindow.webContents;
 }
+
+// Host: the computer's name, sent to the technician only once the user has accepted.
+ipcMain.handle('host-name', (event): string => {
+  if (!isFromMainWindow(event)) return '';
+  return hostname().trim().slice(0, 64);
+});
 
 // Viewer: fullscreen of the whole window (see RemoraApi.setFullscreen for why not the page's).
 ipcMain.on('set-fullscreen', (event, enabled: unknown) => {

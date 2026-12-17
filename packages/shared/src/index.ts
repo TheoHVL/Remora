@@ -8,6 +8,7 @@ export { formatDeviceId, isValidDeviceId, normalizeDeviceId } from './device-id.
 export {
   clientMessageSchema,
   loginFailureSchema,
+  MAX_HISTORY_ENTRIES,
   parseClientMessage,
   parseServerMessage,
   rejectReasonSchema,
@@ -15,6 +16,7 @@ export {
 } from './protocol.js';
 export type {
   ClientMessage,
+  HistoryEntry,
   IceServer,
   LoginFailure,
   RejectReason,

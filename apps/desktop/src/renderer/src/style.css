@@ -301,6 +301,88 @@ p {
   color: var(--muted);
 }
 
+/*
+ * One session per line. Arrow in a round badge: teal ↙ = someone came onto this computer,
+ * blue ↗ = you helped another one (the same colours as the two blocks).
+ */
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.activity-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font: 700 0.875rem var(--font-body);
+}
+
+.activity-item--in .activity-icon {
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  color: var(--teal-ink);
+}
+
+.activity-item--out .activity-icon {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.activity-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.activity-line {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.activity-meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.activity-rename {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+}
+
+.rename-form {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.rename-form .input {
+  height: 36px;
+  font-size: 0.875rem;
+}
+
+.rename-form .button {
+  height: 36px;
+  padding: 0 14px;
+}
+
 /* The remora: the technician's module, clinging to the block's cut */
 .module {
   /* Width of the cut-off corner, set by main.ts. */
@@ -381,6 +463,10 @@ p {
   color: var(--blue);
   font: 600 0.8125rem var(--font-body);
   cursor: pointer;
+}
+
+.link-button--danger {
+  color: var(--danger);
 }
 
 .link-button:disabled {
@@ -1018,6 +1104,13 @@ p {
   font-weight: 800;
 }
 
+.consent-privacy {
+  margin-top: var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-align: center;
+}
+
 .consent-actions {
   display: grid;
   grid-template-columns: 1fr 1.3fr;
@@ -1042,8 +1135,30 @@ p {
   gap: var(--space-3);
 }
 
+/* ---------- History panel (same frame as the settings panel) ---------- */
+.settings-panel.history-panel {
+  width: 440px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+
+.history-panel h3 {
+  margin: var(--space-5) 0 var(--space-1);
+  font: 600 0.75rem var(--font-display);
+  color: var(--teal-ink);
+}
+
+.history-panel .settings-hint {
+  margin: 0 0 var(--space-2);
+}
+
+.history-panel .empty {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
 /* ---------- Keyboard shortcuts panel (same frame as the settings panel) ---------- */
-.shortcuts-panel {
+.settings-panel.shortcuts-panel {
   width: 400px;
 }
 

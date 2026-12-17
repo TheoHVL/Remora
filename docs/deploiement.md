@@ -173,6 +173,10 @@ docker compose exec server node apps/server/dist/cli.js delete-user alice
 docker compose exec server node apps/server/dist/cli.js list-sessions 50
 ```
 
+Le journal sert à **tracer les interventions**, pas à mesurer le travail des techniciens. Chaque technicien voit ses propres sessions dans l'appli (et peut leur donner un nom) ; il ne voit jamais celles des autres.
+
+**Durée de conservation** : les sessions de plus de **365 jours** sont supprimées automatiquement, au démarrage du serveur puis une fois par jour. Pour choisir une autre durée, ajouter dans `.env` par exemple `SESSION_LOG_RETENTION_DAYS=180`, puis `docker compose up -d`. Voir [donnees-personnelles.md](donnees-personnelles.md).
+
 Les comptes et le journal sont stockés dans une base SQLite, dans le volume Docker `server_data` : ils sont conservés lors des mises à jour et des redémarrages. `docker compose down -v` supprimerait ce volume, et donc tous les comptes et le journal.
 
 ## 8. Mettre à jour
