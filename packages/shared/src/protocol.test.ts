@@ -59,6 +59,22 @@ describe('parseClientMessage', () => {
     });
     expect(parseClientMessage(json({ ...base, viewerName: '   ' }))).toBeNull();
   });
+  it('trims a computer name and refuses a too long one', () => {
+    const base = { type: 'connect-response', accepted: true };
+    expect(parseClientMessage(json({ ...base, hostName: ' PC-ACCUEIL ' }))).toMatchObject({
+      hostName: 'PC-ACCUEIL',
+    });
+    expect(parseClientMessage(json({ ...base, hostName: 'x'.repeat(65) }))).toBeNull();
+  });
+
+  it('accepts renaming a session, and an empty label to clear it', () => {
+    expect(parseClientMessage(json({ type: 'rename-session', id: 3, label: '' }))).toEqual({
+      type: 'rename-session',
+      id: 3,
+      label: '',
+    });
+    expect(parseClientMessage(json({ type: 'rename-session', id: -1, label: 'x' }))).toBeNull();
+  });
 });
 
 describe('parseServerMessage', () => {
@@ -67,6 +83,24 @@ describe('parseServerMessage', () => {
       type: 'rejected',
       reason: 'busy',
     });
+  });
+
+  it('accepts a history and refuses one with an invalid device ID', () => {
+    const entry = {
+      id: 1,
+      hostId: '123456789',
+      hostName: 'PC-ACCUEIL',
+      label: null,
+      startedAt: 1,
+      endedAt: null,
+    };
+    expect(parseServerMessage(json({ type: 'history', entries: [entry] }))).toEqual({
+      type: 'history',
+      entries: [entry],
+    });
+    expect(
+      parseServerMessage(json({ type: 'history', entries: [{ ...entry, hostId: '12' }] })),
+    ).toBeNull();
   });
 
   it('rejects an unknown reason code', () => {

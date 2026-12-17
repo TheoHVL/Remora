@@ -77,6 +77,8 @@ npm run dist:desktop   # installateur du système courant, dans apps/desktop/rel
 
 Le dossier `deploy/` contient tout le nécessaire pour installer le serveur sur une VM Linux avec Docker Compose : serveur de signalisation, Caddy (HTTPS et `wss://`) et coturn (STUN/TURN). La procédure complète est décrite dans [docs/deploiement.md](docs/deploiement.md).
 
+Les données personnelles traitées (comptes, journal des sessions, historique du poste), leur durée de conservation et les droits des personnes sont décrits dans [docs/donnees-personnelles.md](docs/donnees-personnelles.md).
+
 ## Licence
 
 [MIT](LICENSE)

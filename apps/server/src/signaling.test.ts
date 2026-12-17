@@ -342,4 +342,32 @@ describe('sessions with technician accounts', () => {
     expect(await accountHost.next()).toEqual({ type: 'session-ended' });
     expect(sessionLog.recent(10)[0]?.endedAt).toEqual(expect.any(Number));
   });
+  it("gives the technician the computer's name and their history", async () => {
+    await logIn();
+    technician.send({ ...request(), targetId: accountHostId });
+    await accountHost.next();
+    accountHost.send({ type: 'connect-response', accepted: true, hostName: 'PC-ACCUEIL' });
+    expect(await technician.next()).toMatchObject({ type: 'accepted', hostName: 'PC-ACCUEIL' });
+
+    technician.send({ type: 'end-session' });
+    const history = await technician.next();
+    if (history.type !== 'history') throw new Error('History expected');
+    expect(history.entries).toMatchObject([
+      { hostId: accountHostId, hostName: 'PC-ACCUEIL', label: null },
+    ]);
+    expect(history.entries[0]?.endedAt).toEqual(expect.any(Number));
+
+    const id = history.entries[0]?.id ?? 0;
+    technician.send({ type: 'rename-session', id, label: 'Mrs Smith' });
+    expect(await technician.next()).toMatchObject({
+      type: 'history',
+      entries: [{ id, label: 'Mrs Smith' }],
+    });
+  });
+
+  it('gives no history without an account', async () => {
+    accountHost.send({ type: 'get-history' });
+    accountHost.send({ type: 'ping' });
+    expect(await accountHost.next()).toEqual({ type: 'pong' });
+  });
 });

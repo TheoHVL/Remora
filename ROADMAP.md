@@ -174,8 +174,9 @@ Par ordre de priorité :
 
 - ✅ **Son** de l'ordinateur distant (Windows) : bouton muet et réglage du volume côté technicien, bandeau « Votre écran et le son sont partagés » côté hôte. Si le son ne peut pas être capturé, l'écran seul est partagé. Sous Linux, la capture du son système n'est pas disponible : limite documentée.
 - ✅ **Presse-papiers partagé** (texte, dans les deux sens), activable ou désactivable à tout moment par la personne aidée. Seul ce qui est copié pendant la session est partagé, jamais le contenu déjà présent ; textes limités à 50 000 caractères
-- 🟧 **Historique des sessions dans l'appli**, des deux côtés : le technicien voit ses sessions (journal du serveur), la personne aidée voit qui s'est connecté à son poste, quand et combien de temps (enregistré sur son PC, sans compte). Il s'affiche dans « Activité récente » sur l'accueil.
-- 🟧 **Nom des postes** : le nom de l'ordinateur aidé n'est envoyé au technicien **qu'après l'accord** de la personne aidée. Le technicien peut aussi donner son propre nom à un poste (enregistré par ID), affiché dans l'activité et l'historique à la place du numéro.
+- ✅ **Historique des sessions dans l'appli**, des deux côtés : le technicien voit ses sessions (journal du serveur), la personne aidée voit qui s'est connecté à son poste, quand et combien de temps (enregistré sur son PC, sans compte, effaçable). Les dernières sessions s'affichent dans « Activité récente » sur l'accueil, toutes dans le panneau « Tout l'historique ».
+- ✅ **Nom des postes** : le nom de l'ordinateur aidé n'est envoyé au technicien **qu'après l'accord** de la personne aidée. Le technicien peut aussi donner un nom à chaque session (« Mme Dupont - imprimante »), affiché à la place du nom de l'ordinateur. Le nom est attaché à la session et non à l'ID, qui change à chaque lancement de l'appli.
+- ✅ **Données personnelles** : durée de conservation (journal du serveur : 365 jours par défaut, historique du poste : 50 sessions et 365 jours), information dans la fenêtre d'accord (« rien n'est enregistré »), document `docs/donnees-personnelles.md`
 - 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale. D'abord du technicien vers le poste aidé, puis dans l'autre sens (v1.0.0) ; celui qui reçoit accepte toujours. Les fichiers envoyés et reçus s'affichent dans « Fichiers », des deux côtés.
 - 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : boutons dédiés dans la barre d'outils
 - 🟨 Masquer le curseur distant et n'afficher que le curseur local (latence perçue plus faible)
@@ -287,7 +288,7 @@ Deux habitudes réduisent le risque de la dernière semaine :
 - [x] macOS retiré du périmètre de la v1, pour concentrer le temps restant sur le son, le presse-papiers et les fichiers : prévu après la v1
 - [x] Comptes pour les techniciens uniquement : la personne aidée n'a pas de compte, son historique est enregistré sur son poste
 - [x] Livraison en deux temps : **v0.9.0** le 18 décembre (fin du stage), **v1.0.0** une fois toutes les fonctions prévues terminées et testées
-- [ ] RGPD : le journal des sessions contient des données personnelles. Il faut informer les utilisateurs et définir une durée de conservation.
+- [x] RGPD : le journal des sessions contient des données personnelles. Durée de conservation fixée (365 jours par défaut, réglable) et information des personnes décrite dans `docs/donnees-personnelles.md`
 - [x] Langues : code et commentaires en anglais, documentation en français, interface en français et en anglais
 
 ---

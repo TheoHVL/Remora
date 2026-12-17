@@ -19,6 +19,7 @@ const en = {
   'viewer.invalid-id': 'The ID must contain 9 digits.',
   'viewer.missing-password': 'Enter the password of the remote device.',
   'viewer.connected': 'Connected to {id}',
+  'viewer.connectedNamed': 'Connected to {name} ({id})',
   'viewer.waitingScreen': 'Waiting for the remote screen…',
   'viewer.screenUnavailable': 'The remote screen could not be shared. The session was ended.',
   'viewer.disconnect': 'Disconnect',
@@ -91,6 +92,26 @@ const en = {
   'login.role': 'Technician',
   'activity.title': 'Recent activity',
   'activity.empty': 'Sessions with this computer will show up here.',
+  'history.all': 'Whole history',
+  'history.title': 'History',
+  'history.yourSessions': 'Your sessions',
+  'history.renameHint': 'Kept by the server for one year. Give a session a name to find it again.',
+  'history.thisComputer': 'On this computer',
+  'history.thisComputerHint': 'Kept on this computer only, for one year at most.',
+  'history.noVisit': 'Nobody has taken control of this computer yet.',
+  'history.clear': "Clear this computer's history",
+  'history.tookControl': ' took control of this computer',
+  'history.youHelped': 'You helped ',
+  'history.rename': 'Rename',
+  'history.renameSave': 'OK',
+  'history.today': 'Today at {time}',
+  'history.yesterday': 'Yesterday at {time}',
+  'history.date': '{date} at {time}',
+  'history.lessThanMinute': 'less than a minute',
+  'history.minutes': '{minutes} min',
+  'history.hours': '{hours} h {minutes}',
+  'history.running': 'in progress',
+  'history.interrupted': 'interrupted',
   'files.title': 'Files',
   'files.empty': 'Files exchanged during a session will show up here.',
   'shortcuts.button': 'Keyboard shortcuts (F1)',
@@ -110,6 +131,8 @@ const en = {
   'consent.sees': 'See your screen',
   'consent.seesWithSound': "See your screen and hear the computer's sound",
   'consent.controls': 'Use the mouse and keyboard',
+  'consent.privacy':
+    "Nothing is recorded, neither your screen nor the sound. The technician sees this computer's name.",
   'consent.stop': 'You can stop everything at any time with {keys}',
 };
 
@@ -133,6 +156,7 @@ const fr: Record<keyof typeof en, string> = {
   'viewer.invalid-id': "L'ID doit contenir 9 chiffres.",
   'viewer.missing-password': 'Saisissez le mot de passe du poste distant.',
   'viewer.connected': 'Connecté à {id}',
+  'viewer.connectedNamed': 'Connecté à {name} ({id})',
   'viewer.waitingScreen': "En attente de l'écran distant…",
   'viewer.screenUnavailable': "L'écran distant n'a pas pu être partagé. La session a été fermée.",
   'viewer.disconnect': 'Déconnecter',
@@ -205,6 +229,27 @@ const fr: Record<keyof typeof en, string> = {
   'login.role': 'Technicien',
   'activity.title': 'Activité récente',
   'activity.empty': 'Les sessions avec ce poste apparaîtront ici.',
+  'history.all': "Tout l'historique",
+  'history.title': 'Historique',
+  'history.yourSessions': 'Vos interventions',
+  'history.renameHint':
+    'Gardées un an par le serveur. Donnez un nom à une session pour la retrouver.',
+  'history.thisComputer': 'Sur ce poste',
+  'history.thisComputerHint': 'Gardé sur ce poste uniquement, un an au plus.',
+  'history.noVisit': "Personne n'a encore pris la main sur ce poste.",
+  'history.clear': "Effacer l'historique de ce poste",
+  'history.tookControl': ' a pris la main sur ce poste',
+  'history.youHelped': 'Vous avez aidé ',
+  'history.rename': 'Renommer',
+  'history.renameSave': 'OK',
+  'history.today': "Aujourd'hui à {time}",
+  'history.yesterday': 'Hier à {time}',
+  'history.date': '{date} à {time}',
+  'history.lessThanMinute': "moins d'une minute",
+  'history.minutes': '{minutes} min',
+  'history.hours': '{hours} h {minutes}',
+  'history.running': 'en cours',
+  'history.interrupted': 'interrompue',
   'files.title': 'Fichiers',
   'files.empty': 'Les fichiers échangés pendant une session apparaîtront ici.',
   'shortcuts.button': 'Raccourcis clavier (F1)',
@@ -225,6 +270,8 @@ const fr: Record<keyof typeof en, string> = {
   'consent.sees': 'Voir votre écran',
   'consent.seesWithSound': "Voir votre écran et entendre le son de l'ordinateur",
   'consent.controls': 'Utiliser la souris et le clavier',
+  'consent.privacy':
+    "Rien n'est enregistré, ni votre écran ni le son. Le technicien voit le nom de ce poste.",
   'consent.stop': 'Vous pourrez tout arrêter à tout moment avec {keys}',
 };
 
@@ -235,6 +282,11 @@ const languages: Record<Language, Record<TranslationKey, string>> = { en, fr };
 
 /** Language currently displayed (the system's until the saved settings are applied). */
 let current: Language = resolveLanguage('system', navigator.language);
+
+/** Language currently displayed, for dates and numbers (Intl). */
+export function currentLanguage(): Language {
+  return current;
+}
 
 /** Changes the language and translates the whole page again, without reloading it. */
 export function setLanguage(choice: LanguageChoice): void {

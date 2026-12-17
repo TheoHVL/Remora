@@ -21,6 +21,8 @@ services:
       # The server signs temporary TURN credentials with the secret shared with coturn.
       TURN_SECRET: ${TURN_SECRET:?set TURN_SECRET in .env}
       TURN_HOST: ${REMORA_DOMAIN:?set REMORA_DOMAIN in .env}
+      # Sessions older than this are deleted automatically (GDPR: limited retention).
+      SESSION_LOG_RETENTION_DAYS: ${SESSION_LOG_RETENTION_DAYS:-365}
     # Not published: only reachable by Caddy, through the internal Docker network.
     expose:
       - '8080'
