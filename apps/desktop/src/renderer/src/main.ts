@@ -10,7 +10,7 @@ import {
 import { buildConnectRequest, decideConnectRequest } from './connect-request.js';
 import { clearText, setLabel, setLanguage, setText, t, type TranslationKey } from './i18n.js';
 import { generatePassword } from './password.js';
-import { homeShape } from './home-shape.js';
+import { computeCut, type Edge } from './home-shape.js';
 import {
   DEFAULT_SETTINGS,
   isOneOf,
@@ -31,6 +31,9 @@ import {
 import { SignalingClient } from './signaling-client.js';
 import { captureViewerInput } from './viewer-input.js';
 import logoUrl from '../../../resources/logo.svg';
+// Fonts bundled with the app (SIL Open Font License): no Internet needed, nothing to load.
+import '@fontsource-variable/unbounded';
+import '@fontsource-variable/onest';
 
 /**
  * Default server address, set at build time with the VITE_SIGNALING_URL variable.
@@ -70,6 +73,9 @@ const ui = {
   loginMessage: element('login-message', HTMLElement),
   accountBar: element('account-bar', HTMLElement),
   accountName: element('account-name', HTMLElement),
+  accountInitial: element('account-initial', HTMLElement),
+  viewerTitle: element('viewer-title', HTMLElement),
+  copyId: element('copy-id', HTMLButtonElement),
   logoutButton: element('logout-button', HTMLButtonElement),
   connectButton: element('connect-button', HTMLButtonElement),
   cancelButton: element('cancel-button', HTMLButtonElement),
@@ -78,10 +84,11 @@ const ui = {
   viewerSessionText: element('viewer-session-text', HTMLElement),
   hostBanner: element('host-banner', HTMLElement),
   hostBannerText: element('host-banner-text', HTMLElement),
-  hostBannerIcon: element('host-banner-icon', HTMLElement),
   hostShortcut: element('host-shortcut', HTMLElement),
   consent: element('consent', HTMLDialogElement),
-  consentText: element('consent-text', HTMLElement),
+  consentName: element('consent-name', HTMLElement),
+  consentSees: element('consent-sees', HTMLElement),
+  consentStop: element('consent-stop', HTMLElement),
   consentCountdown: element('consent-countdown', HTMLElement),
   remoteVideo: element('remote-video', HTMLVideoElement),
   screenPlaceholder: element('screen-placeholder', HTMLElement),
@@ -205,7 +212,7 @@ function onConnectRequest(message: Extract<ServerMessage, { type: 'connect-reque
   }
 
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
-  setText(ui.consentText, 'consent.text', { name: message.viewerName });
+  ui.consentName.textContent = message.viewerName;
   viewerName = message.viewerName;
   pendingIceServers = message.iceServers ?? [];
   ui.consent.showModal();
@@ -367,7 +374,6 @@ window.remora.onClipboardChange((text) => {
 /** The banner says what is really happening: waiting for the screen choice, or sharing. */
 function setHostBanner(state: 'pending' | 'sharing' | 'sharing-audio'): void {
   ui.hostBanner.classList.toggle('banner--pending', state === 'pending');
-  ui.hostBannerIcon.textContent = state === 'pending' ? '🟠' : '🔴';
   // textContent (never innerHTML): the name comes from the network and is shown as plain text.
   if (state === 'pending') {
     setText(ui.hostBannerText, 'session.choosingScreen');
@@ -534,7 +540,10 @@ function setAccount(next: { username: string; displayName: string } | null): voi
   ui.loginForm.hidden = next !== null;
   ui.accountBar.hidden = next === null;
   ui.connectForm.hidden = next === null;
-  if (next) setText(ui.accountName, 'login.loggedInAs', { name: next.displayName });
+  setText(ui.viewerTitle, next ? 'viewer.title' : 'login.title');
+  // textContent (never innerHTML): the name comes from the server and is shown as plain text.
+  ui.accountName.textContent = next?.displayName ?? '';
+  ui.accountInitial.textContent = next?.displayName.charAt(0).toUpperCase() ?? '';
 }
 
 /** After each (re)connection to the server: logs in again with the token, if any. */
@@ -709,42 +718,121 @@ const signaling = new SignalingClient(serverUrl(), {
 
 element('brand-logo', HTMLImageElement).src = logoUrl;
 
-/**
- * Home screen: recomputes the two triangles at the window's size. The same path draws the
- * outline (SVG, in pixels) and cuts the glass and the logo (CSS clip-path).
- */
-function drawHomeShape(): void {
-  const width = ui.home.clientWidth;
-  const height = ui.home.clientHeight;
-  // Hidden, or small window (the triangles are not shown then).
-  if (width === 0 || height === 0) return;
-  // Width of the gap, set in style.css (--home-gap) so that the look stays in one place.
-  const gap = Number.parseFloat(getComputedStyle(ui.home).getPropertyValue('--home-gap')) || 0;
-  const shape = homeShape(width, height, { gap, cornerRadius: 22, tipRadius: 12, seamInset: 40 });
-  element('home-outline', SVGSVGElement).setAttribute(
-    'viewBox',
-    `0 0 ${String(width)} ${String(height)}`,
+for (const logo of document.querySelectorAll<HTMLImageElement>('.joint-logo')) {
+  logo.src = logoUrl;
+}
+
+/** The keys of the emergency shortcut, drawn as keyboard keys (Ctrl, Alt, Q). */
+function showKeys(target: HTMLElement): void {
+  target.replaceChildren(
+    ...EMERGENCY_KEYS.split('+').map((key) => {
+      const kbd = document.createElement('kbd');
+      kbd.textContent = key;
+      return kbd;
+    }),
   );
-  element('outline-host', SVGPathElement).setAttribute('d', shape.host);
-  element('outline-viewer', SVGPathElement).setAttribute('d', shape.viewer);
-  // The line and its gradient share the same ends, so the colours follow the line.
-  for (const id of ['outline-seam', 'seam-gradient']) {
-    const target = document.getElementById(id);
-    for (const [name, value] of Object.entries(shape.seam)) {
-      target?.setAttribute(name, String(value));
-    }
+}
+showKeys(element('shortcut-stop-keys', HTMLElement));
+
+/*
+ * F1 opens the list of keyboard shortcuts. Not while helping another computer: there, F1 is
+ * a key like any other and goes to the remote computer.
+ */
+const shortcutsPanel = element('shortcuts-panel', HTMLElement);
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'F1' || role === 'viewer') return;
+  event.preventDefault();
+  shortcutsPanel.togglePopover();
+});
+
+/** Small windows show the two parts as simple cards, without the cut (see style.css). */
+const smallWindow = window.matchMedia('(max-width: 860px), (max-height: 600px)');
+
+/**
+ * Home screen: cuts the big block and the technician's module along the same diagonal, and
+ * puts the logo in the middle of the cut. Recomputed whenever the layout changes size.
+ */
+let stackedFormHeight = 0;
+
+function layoutHome(): void {
+  const hull = ui.home.querySelector<HTMLElement>('.hull');
+  const module = ui.home.querySelector<HTMLElement>('.module');
+  const moduleBody = ui.home.querySelector<HTMLElement>('.module-body');
+  const joint = element('home-joint', HTMLElement);
+  if (!hull || !module || !moduleBody) return;
+  if (smallWindow.matches || ui.home.hidden || hull.offsetWidth === 0) {
+    hull.style.removeProperty('clip-path');
+    module.style.removeProperty('clip-path');
+    module.classList.remove('module--compact');
+    return;
   }
-  for (const [selector, path] of [
-    ['.tri-a, .logo-half--a', shape.host],
-    ['.tri-b, .logo-half--b', shape.viewer],
-  ] as const) {
-    for (const part of ui.home.querySelectorAll<HTMLElement>(selector)) {
-      part.style.clipPath = `path('${path}')`;
-    }
+  const box = (target: HTMLElement): { x: number; y: number; width: number; height: number } => {
+    const rect = target.getBoundingClientRect();
+    return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+  };
+  // Every line of the block's top content: the cut must pass below the ones it crosses.
+  const blockContent: Edge[] = [...hull.querySelectorAll<HTMLElement>('.hull-top > *')].map(
+    (child) => {
+      const rect = child.getBoundingClientRect();
+      return { right: rect.right, bottom: rect.bottom };
+    },
+  );
+  const style = getComputedStyle(ui.home);
+  const cutFor = (moduleContentHeight: number) =>
+    computeCut({
+      block: box(hull),
+      module: box(module),
+      gap: Number.parseFloat(style.getPropertyValue('--home-gap')) || 14,
+      blockContent,
+      moduleContentHeight,
+      slope: 0.68,
+      // Wide enough that the Copy and Change buttons never look stuck to the cut.
+      margin: 26,
+    });
+  /*
+   * Short window (or the session banner on top): the fields go side by side, so the form is
+   * lower and the cut can pass under the ID. Decided from the height of the stacked form
+   * (remembered while it is shown), so that the two layouts never take turns.
+   */
+  if (!module.classList.contains('module--compact')) stackedFormHeight = moduleBody.offsetHeight;
+  module.classList.toggle('module--compact', cutFor(stackedFormHeight).cramped);
+  const cut = cutFor(moduleBody.offsetHeight);
+  hull.style.clipPath = cut.blockClip;
+  module.style.clipPath = cut.moduleClip;
+  // The technician's name sits on the module's top edge, right of the cut.
+  module.style.setProperty('--cut-width', `${String(Math.round(cut.cutWidth))}px`);
+  const homeRect = ui.home.getBoundingClientRect();
+  joint.style.left = `${String(Math.round(cut.joint.x - homeRect.left))}px`;
+  joint.style.top = `${String(Math.round(cut.joint.y - homeRect.top))}px`;
+}
+const homeObserver = new ResizeObserver(layoutHome);
+homeObserver.observe(ui.home);
+for (const part of ui.home.querySelectorAll('.corner, .module-top, .module-body, .hull-top')) {
+  homeObserver.observe(part);
+}
+
+/** Copies the ID (with its spaces, as shown) to give it by e-mail or chat. */
+async function copyDeviceId(): Promise<void> {
+  const id = ui.deviceId.textContent;
+  if (!/\d/.test(id)) return;
+  try {
+    await navigator.clipboard.writeText(id);
+    setText(ui.copyId, 'host.copied');
+    setTimeout(() => {
+      setText(ui.copyId, 'host.copy');
+    }, 1_500);
+  } catch {
+    // Nothing to do: the ID stays on screen and can be read out.
   }
 }
-new ResizeObserver(drawHomeShape).observe(ui.home);
 applySettings(); // also translates the page
+setAccount(null); // until the saved login (if any) is accepted by the server
+// Only Windows lets Remora share the computer's sound: say so only there.
+setText(
+  ui.consentSees,
+  navigator.userAgent.includes('Windows') ? 'consent.seesWithSound' : 'consent.sees',
+);
+setText(ui.consentStop, 'consent.stop', { keys: EMERGENCY_KEYS });
 renewPassword();
 setControlAllowed(true); // initial label of the toggle button and badge
 setClipboardAllowed(true);
@@ -752,6 +840,9 @@ setPasswordVisible(false);
 setMuted(false);
 
 element('new-password', HTMLElement).addEventListener('click', renewPassword);
+ui.copyId.addEventListener('click', () => {
+  void copyDeviceId();
+});
 ui.connectForm.addEventListener('submit', onSubmit);
 ui.loginForm.addEventListener('submit', onLoginSubmit);
 ui.logoutButton.addEventListener('click', logout);

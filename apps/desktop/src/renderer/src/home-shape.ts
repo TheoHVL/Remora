@@ -1,108 +1,158 @@
 /**
- * Geometry of the home screen: a rectangle cut along its diagonal (top-right → bottom-left)
- * into two triangles, pulled apart by a gap of constant width, with rounded corners.
+ * Geometry of the home screen.
  *
- * The result is SVG path data in pixels. The same path is used twice: as the outline (SVG)
- * and as the CSS `clip-path: path(...)` of the glass, so both always match exactly.
+ * The big block (this computer, "the shark") and the technician's module ("the remora") are
+ * laid out by a CSS grid: the block covers the two left columns, the module the two right
+ * columns of the bottom row. They overlap in the middle column, and a diagonal cut separates
+ * them there: the module's top-left corner is cut off, and the block follows the same line a
+ * gap further, then goes straight down along the module's left edge.
+ *
+ * Everything here works in page pixels and returns CSS `clip-path` polygons, in each
+ * element's own pixels. No DOM access: the caller measures, this file computes.
  */
 
-type Point = readonly [x: number, y: number];
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
-export interface HomeShapeOptions {
-  /** Width of the empty strip between the two triangles, in pixels. */
+/** Right and bottom edges of a piece of content that the cut must not touch. */
+export interface Edge {
+  right: number;
+  bottom: number;
+}
+
+export interface CutInput {
+  /** The big block (this computer). */
+  block: Box;
+  /** The technician's module. Its left edge is `gap` pixels right of the block's straight edge. */
+  module: Box;
+  /** Width of the empty strip between the two pieces. */
   gap: number;
-  /** Radius of the square (90°) corners. */
-  cornerRadius: number;
-  /** Radius of the sharp (acute) corners, along the cut. */
-  tipRadius: number;
-  /** How far the glowing line in the gap stops before each end of the cut. */
-  seamInset: number;
+  /** Content at the top of the block (title, ID, password): the cut passes below it. */
+  blockContent: readonly Edge[];
+  /** Height of the module's content, aligned at its bottom: the cut stays above it. */
+  moduleContentHeight: number;
+  /** Preferred steepness of the cut (height / width). */
+  slope: number;
+  /** Space kept between the cut and any content. */
+  margin: number;
 }
 
-export interface Segment {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+export interface Cut {
+  /** `clip-path` of the block, in its own pixels. */
+  blockClip: string;
+  /** `clip-path` of the module, in its own pixels. */
+  moduleClip: string;
+  /** Width of the module's cut-off corner, along its top edge. */
+  cutWidth: number;
+  /** Height of the module's cut-off corner, along its left edge. */
+  cutHeight: number;
+  /** Centre of the logo that sits in the middle of the cut, in page pixels. */
+  joint: { x: number; y: number };
+  /** True when the module's form leaves too little room: the cut touches the block content. */
+  cramped: boolean;
 }
 
-export interface HomeShape {
-  /** Top-left triangle: this computer. */
-  host: string;
-  /** Bottom-right triangle: remote computer. */
-  viewer: string;
-  /** Glowing line in the middle of the gap, from top-right to bottom-left. */
-  seam: Segment;
+function px(value: number): string {
+  return `${String(Math.round(value * 10) / 10)}px`;
 }
 
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-/** Moves from `from` towards `to` by `distance` pixels. */
-function towards(from: Point, to: Point, distance: number): Point {
-  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  const ratio = distance / length;
-  return [from[0] + (to[0] - from[0]) * ratio, from[1] + (to[1] - from[1]) * ratio];
-}
-
-/**
- * Closed polygon whose corners are rounded with a quadratic curve: the straight edge stops
- * `radius` pixels before the corner, then the curve uses the corner itself as control point.
- */
-export function roundedPolygon(points: readonly Point[], radii: readonly number[]): string {
-  const parts: string[] = [];
-  points.forEach((corner, index) => {
-    const previous = points[(index + points.length - 1) % points.length] ?? corner;
-    const next = points[(index + 1) % points.length] ?? corner;
-    // Never more than half of an edge, or two curves would overlap.
-    const radius = Math.min(
-      radii[index] ?? 0,
-      Math.hypot(previous[0] - corner[0], previous[1] - corner[1]) / 2,
-      Math.hypot(next[0] - corner[0], next[1] - corner[1]) / 2,
-    );
-    const start = towards(corner, previous, radius);
-    const end = towards(corner, next, radius);
-    parts.push(
-      `${index === 0 ? 'M' : 'L'}${round(start[0])} ${round(start[1])}`,
-      `Q${round(corner[0])} ${round(corner[1])} ${round(end[0])} ${round(end[1])}`,
-    );
-  });
-  return `${parts.join(' ')} Z`;
+function polygon(points: readonly (readonly [number, number])[]): string {
+  return `polygon(${points.map(([x, y]) => `${px(x)} ${px(y)}`).join(', ')})`;
 }
 
 /**
- * The diagonal is the line x/W + y/H = 1. Each triangle stops half a gap away from it,
- * measured at right angles to the cut (so the gap has the same width all along).
- * Moving the line by `d` pixels at right angles moves its ends by d × diagonal / H on the
- * top and bottom edges, and by d × diagonal / W on the left and right edges.
+ * The module's cut goes from (left, top + height) to (left + width, top). A parallel line at
+ * `distance` pixels (measured at right angles) towards the top left is `distance × length /
+ * width` pixels higher. This returns the y of that parallel line at a given x.
  */
-export function homeShape(width: number, height: number, options: HomeShapeOptions): HomeShape {
-  const half = options.gap / 2;
-  const diagonal = Math.hypot(width, height);
-  const alongX = (half * diagonal) / height;
-  const alongY = (half * diagonal) / width;
-  const radii = [options.cornerRadius, options.tipRadius, options.tipRadius];
-  // The line stops before the corners of the box, so it never closes them.
-  const [x1, y1] = towards([width, 0], [0, height], options.seamInset);
-  const [x2, y2] = towards([0, height], [width, 0], options.seamInset);
+function lineY(
+  module: Box,
+  cutWidth: number,
+  cutHeight: number,
+  distance: number,
+  x: number,
+): number {
+  const length = Math.hypot(cutWidth, cutHeight);
+  return module.y + cutHeight * (1 - (x - module.x) / cutWidth) - (distance * length) / cutWidth;
+}
+
+export function computeCut(input: CutInput): Cut {
+  const { block, module, gap, margin } = input;
+  const blockRight = block.x + block.width;
+  const straightEdge = module.x - gap;
+  // The module's corner is cut a gap beyond the block's right edge, so that both cuts are
+  // complete lines.
+  const cutWidth = Math.min(blockRight - module.x + gap, module.width);
+
+  // Lowest the cut may go: above the module's content, which sits at the module's bottom.
+  const maxHeight = Math.max(0, module.height - input.moduleContentHeight - margin);
+  // Highest it may go: below the block's content wherever that content crosses the cut.
+  let minHeight = 0;
+  for (const edge of input.blockContent) {
+    if (edge.right <= straightEdge) continue;
+    const x = Math.min(edge.right, blockRight);
+    // lineY grows with the cut's height: find the smallest height that clears this content.
+    let low = 0;
+    let high = module.height;
+    for (let step = 0; step < 30; step += 1) {
+      const middle = (low + high) / 2;
+      if (lineY(module, cutWidth, middle, gap, x) >= edge.bottom + margin) high = middle;
+      else low = middle;
+    }
+    minHeight = Math.max(minHeight, high);
+  }
+  // When both limits cannot be met, the module's form wins: it must stay usable.
+  const cutHeight = Math.min(Math.max(cutWidth * input.slope, minHeight), maxHeight);
+
+  // The block: its own cut ends on its right edge (or its top edge if the line is that high),
+  // then the straight edge along the module goes down to the bottom.
+  const rightY = lineY(module, cutWidth, cutHeight, gap, blockRight);
+  const straightY = lineY(module, cutWidth, cutHeight, gap, straightEdge);
+  const local = (x: number, y: number): [number, number] => [x - block.x, y - block.y];
+  const top: [number, number][] =
+    rightY >= block.y
+      ? [local(blockRight, block.y), local(blockRight, rightY)]
+      : [
+          // The line leaves through the top edge: find where.
+          local(
+            module.x +
+              cutWidth *
+                (1 -
+                  (block.y - module.y + (gap * Math.hypot(cutWidth, cutHeight)) / cutWidth) /
+                    cutHeight),
+            block.y,
+          ),
+        ];
+  const blockClip = polygon([
+    [0, 0],
+    ...top,
+    local(straightEdge, straightY),
+    local(straightEdge, block.y + block.height),
+    [0, block.height],
+  ]);
+
+  const moduleClip = polygon([
+    [0, cutHeight],
+    [cutWidth, 0],
+    [module.width, 0],
+    [module.width, module.height],
+    [0, module.height],
+  ]);
+
+  // The logo sits on the middle line of the gap, halfway along the visible part of the cut.
+  const jointX = (straightEdge + Math.min(blockRight, module.x + cutWidth)) / 2;
+  const jointY = lineY(module, cutWidth, cutHeight, gap / 2, jointX);
+
   return {
-    seam: { x1: round(x1), y1: round(y1), x2: round(x2), y2: round(y2) },
-    host: roundedPolygon(
-      [
-        [0, 0],
-        [width - alongX, 0],
-        [0, height - alongY],
-      ],
-      radii,
-    ),
-    viewer: roundedPolygon(
-      [
-        [width, height],
-        [alongX, height],
-        [width, alongY],
-      ],
-      radii,
-    ),
+    blockClip,
+    moduleClip,
+    cutWidth,
+    cutHeight,
+    joint: { x: jointX, y: jointY },
+    cramped: minHeight > maxHeight,
   };
 }

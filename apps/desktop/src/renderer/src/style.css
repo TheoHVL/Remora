@@ -1,96 +1,77 @@
 /*
- * "Aero" style: frosted glass over water, with the logo's two colours.
- * Teal = this computer (host side), blue = the remote computer (technician side).
+ * Remora's look: "the remora and the shark".
+ * - Teal = this computer (the big block, the side that is helped).
+ * - Blue = the technician's side (the module that clings to the block).
+ * One strong idea (the module clinging to the block's cut, the logo as its sucker),
+ * everything around it calm: plain colours, no decoration that moves by itself.
+ *
+ * Sizes follow a small scale (inspired by Open Props): spaces 4/8/12/16/24/32 px,
+ * radii 10/16/28 px. Text sizes are in rem, so that big windows can make everything
+ * bigger in one place (see the end of the "Home" part).
  */
 :root {
-  --brand-blue: #2563eb;
-  --brand-teal: #14b8a6;
-  --brand-gradient: linear-gradient(135deg, var(--brand-blue), var(--brand-teal));
-  --font: 'Segoe UI Variable Text', 'Segoe UI', Ubuntu, Cantarell, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Onest Variable', 'Segoe UI', Ubuntu, system-ui, sans-serif;
 
-  /* Light theme: sky and clear water */
-  --window-bg:
-    radial-gradient(ellipse 50% 35% at 20% 8%, rgb(255 255 255 / 90%), transparent 70%),
-    radial-gradient(ellipse 70% 40% at 80% 105%, rgb(20 184 166 / 45%), transparent 70%),
-    linear-gradient(180deg, #8fd3ff 0%, #c9efff 42%, #9be7e4 75%, #4cc4c0 100%);
-  --text: #0a2a4a;
-  --muted: #3f6180;
-  --accent: #1d5fe0;
-  --accent-a: #0f9f90;
-  --accent-b: #1d5fe0;
-  --card: #f4fbff;
-  --border: rgb(37 99 235 / 22%);
-  --field: rgb(255 255 255 / 85%);
-  --bar: linear-gradient(180deg, rgb(255 255 255 / 85%), rgb(255 255 255 / 45%));
-  --glass-line: rgb(255 255 255 / 85%);
-  --tri-a: linear-gradient(
-    160deg,
-    rgb(255 255 255 / 80%),
-    rgb(220 252 246 / 45%) 60%,
-    rgb(20 184 166 / 18%)
-  );
-  --tri-b: linear-gradient(
-    340deg,
-    rgb(255 255 255 / 80%),
-    rgb(219 234 254 / 45%) 60%,
-    rgb(37 99 235 / 18%)
-  );
-  --tri-stroke: rgb(255 255 255 / 95%);
-  --gloss: linear-gradient(180deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 0%));
-  --soft-button: linear-gradient(180deg, rgb(255 255 255 / 85%), rgb(255 255 255 / 35%));
-  --soft-button-line: rgb(255 255 255 / 90%);
-  --soft-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgb(10 60 110 / 15%);
-  --logo-teal: #14b8a6;
-  --logo-blue: #2563eb;
-  --logo-opacity: 0.22;
-  --online-bg: rgb(255 255 255 / 60%);
-  --online-text: #0a7a4c;
-  --offline-bg: rgb(255 255 255 / 60%);
-  --offline-text: #b42318;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-1: 10px;
+  --radius-2: 16px;
+  --radius-3: 28px;
+
+  /* Light theme */
+  --bg: #f2f6f8;
+  --surface: #ffffff;
+  --surface-soft: #e9f0f4;
+  --ink: #10232e;
+  --muted: #566b78;
+  --line: #d5dfe8;
+  --teal: #0b8f84;
+  --teal-ink: #08756c;
+  --accept: #08756c;
+  --block-1: #0b8f84;
+  --block-2: #0a6f7d;
+  --block-ink: #f1fffc;
+  --blue: #2457e6;
+  --blue-soft: #e3ebfd;
+  --field: #eef3fb;
+  --ring: #c7d8ff;
+  --danger: #c62828;
+  --warning: #b45309;
+  --online: #15803d;
+  --offline: #b42318;
+  --shadow: 0 30px 60px -28px rgb(36 87 230 / 45%);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Dark theme: night ocean */
-    --window-bg:
-      radial-gradient(ellipse 50% 35% at 25% 0%, rgb(125 211 252 / 35%), transparent 70%),
-      radial-gradient(ellipse 70% 45% at 80% 105%, rgb(20 184 166 / 35%), transparent 70%),
-      linear-gradient(180deg, #0b3a6b 0%, #082a4f 45%, #04182e 100%);
-    --text: #eaf6ff;
-    --muted: #a6c3dc;
-    --accent: #5b9bff;
-    --accent-a: #5eead4;
-    --accent-b: #93c5fd;
-    --card: #0e2c50;
-    --border: rgb(255 255 255 / 22%);
-    --field: rgb(4 20 40 / 45%);
-    --bar: linear-gradient(180deg, rgb(255 255 255 / 18%), rgb(255 255 255 / 5%));
-    --glass-line: rgb(255 255 255 / 25%);
-    --tri-a: linear-gradient(
-      160deg,
-      rgb(255 255 255 / 20%),
-      rgb(20 184 166 / 14%) 60%,
-      rgb(20 184 166 / 25%)
-    );
-    --tri-b: linear-gradient(
-      340deg,
-      rgb(255 255 255 / 20%),
-      rgb(37 99 235 / 16%) 60%,
-      rgb(37 99 235 / 32%)
-    );
-    --tri-stroke: rgb(255 255 255 / 55%);
-    --gloss: linear-gradient(180deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 0%));
-    --soft-button: linear-gradient(180deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 5%));
-    --soft-button-line: rgb(255 255 255 / 30%);
-    --soft-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
-    --logo-teal: #5eead4;
-    --logo-blue: #60a5fa;
-    --logo-opacity: 0.3;
-    --online-bg: rgb(255 255 255 / 10%);
-    --online-text: #6ee7b7;
-    --offline-bg: rgb(255 255 255 / 10%);
-    --offline-text: #fca5a5;
+    --bg: #081219;
+    --surface: #101f33;
+    --surface-soft: #0f1d2a;
+    --ink: #e6eef6;
+    --muted: #93a7b7;
+    --line: #25384f;
+    --teal: #2dd4bf;
+    --teal-ink: #5eead4;
+    /* Dark enough for white text (the dark theme's teal text colour is too light). */
+    --accept: #0e7f76;
+    --block-1: #0e7f76;
+    --block-2: #0b4f66;
+    --block-ink: #eafffb;
+    --blue: #5a86ff;
+    --blue-soft: #18284a;
+    --field: #172a45;
+    --ring: #26407a;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --online: #4ade80;
+    --offline: #f87171;
+    --shadow: 0 30px 60px -28px rgb(0 0 0 / 70%);
     color-scheme: dark;
   }
 }
@@ -99,192 +80,65 @@
   box-sizing: border-box;
 }
 
+/* Elements with the `hidden` attribute stay hidden whatever their display rule. */
+[hidden] {
+  display: none !important;
+}
+
 /* Column: banner (host, during a session), header, then the home screen fills the rest. */
 body {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   margin: 0;
-  min-height: 100vh;
-  font-family: var(--font);
-  background: var(--window-bg);
-  background-attachment: fixed;
-  color: var(--text);
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  background: var(--bg);
+  color: var(--ink);
 }
 
-/* ---------- Bubbles rising in the water (decoration only) ---------- */
-.bubbles {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 
-.bubbles span {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 32% 28%,
-    rgb(255 255 255 / 95%) 0 8%,
-    rgb(255 255 255 / 25%) 22%,
-    rgb(255 255 255 / 6%) 60%,
-    rgb(255 255 255 / 35%) 100%
-  );
-  box-shadow: inset 0 0 6px rgb(255 255 255 / 50%);
-  /* Each bubble starts under the window and rises to the top, swaying a little. */
-  top: 100%;
-  opacity: 0;
-  animation:
-    rise 22s linear infinite,
-    sway 3.5s ease-in-out infinite alternate;
-}
-
-.bubbles span:nth-child(1) {
-  left: 6%;
-  width: 34px;
-  height: 34px;
-  animation-duration: 26s, 3.5s;
-  animation-delay: 0s, 0s;
-}
-.bubbles span:nth-child(2) {
-  left: 11%;
-  width: 14px;
-  height: 14px;
-  animation-duration: 18s, 3.5s;
-  animation-delay:
-    -7s,
-    -7s;
-}
-.bubbles span:nth-child(3) {
-  left: 52%;
-  width: 22px;
-  height: 22px;
-  animation-duration: 24s, 3.5s;
-  animation-delay:
-    -15s,
-    -15s;
-}
-.bubbles span:nth-child(4) {
-  left: 89%;
-  width: 40px;
-  height: 40px;
-  animation-duration: 30s, 3.5s;
-  animation-delay:
-    -3s,
-    -3s;
-}
-.bubbles span:nth-child(5) {
-  left: 94%;
-  width: 16px;
-  height: 16px;
-  animation-duration: 20s, 3.5s;
-  animation-delay:
-    -11s,
-    -11s;
-}
-.bubbles span:nth-child(6) {
-  left: 71%;
-  width: 12px;
-  height: 12px;
-  animation-duration: 16s, 3.5s;
-  animation-delay:
-    -19s,
-    -19s;
-}
-.bubbles span:nth-child(7) {
-  left: 31%;
-  width: 26px;
-  height: 26px;
-  animation-duration: 27s, 3.5s;
-  animation-delay:
-    -23s,
-    -23s;
-}
-
-@keyframes rise {
-  8%,
-  85% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(calc(-100vh - 60px));
-  }
-}
-
-@keyframes sway {
-  to {
-    translate: 12px 0;
-  }
-}
-
-/*
- * No moving bubbles during a session: on the host, the Remora window is part of the shared
- * screen (moving pixels = more video to encode); on the viewer, the remote screen covers them.
- */
-body:has(#host-banner:not([hidden])) .bubbles span {
-  animation: none;
-}
-
-body:has(#viewer-session:not([hidden])) .bubbles {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bubbles span {
-    animation: none;
-  }
-}
-
+/* ---------- Header ---------- */
 .topbar {
-  position: relative;
-  z-index: 2;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
-  background: var(--bar);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--glass-line);
-  box-shadow: 0 4px 16px rgb(10 60 110 / 12%);
+  padding: var(--space-4) 28px var(--space-2);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.2px;
-}
-
-/* The name takes the logo's gradient. */
-.brand-name {
-  background: var(--brand-gradient);
-  background-clip: text;
-  color: transparent;
-}
-
-@media (prefers-color-scheme: dark) {
-  .brand-name {
-    background-image: linear-gradient(135deg, #60a5fa, #5eead4);
-  }
+  gap: var(--space-3);
+  font: 600 1.125rem var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .brand-logo {
-  height: 30px;
-  filter: drop-shadow(0 2px 3px rgb(10 60 110 / 30%));
+  height: 26px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 12px;
-  border: 1px solid var(--soft-button-line);
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 
 .status::before {
@@ -292,598 +146,461 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 6px currentColor;
+  background: var(--offline);
 }
 
-.status--online {
-  background: var(--online-bg);
-  color: var(--online-text);
+.status--online::before {
+  background: var(--online);
 }
 
 .status--offline {
-  background: var(--offline-bg);
-  color: var(--offline-text);
+  color: var(--offline);
 }
 
 /*
- * ---------- Home: one big square cut along its diagonal ----------
- * Top-left triangle = this computer (teal), bottom-right triangle = remote computer (blue).
- * The two pieces are really apart: the water shows through the gap between them.
- * home-shape.ts computes their outline in pixels at every resize; the same path cuts the
- * glass (clip-path) and draws its border (SVG), so they always match. The polygons below
- * are only the first frame, before that script runs.
+ * ---------- Home ----------
+ * Grid of three columns. The big block covers the two left ones (both rows); the activity
+ * sits top right; the technician's module covers the two right columns of the bottom row.
+ * Block and module overlap in the middle column: main.ts cuts them along the same diagonal
+ * (home-shape.ts) and puts the logo in the middle of the cut.
  */
 .home {
+  --home-gap: 14px;
   position: relative;
-  z-index: 2;
-  flex: 1;
-  /*
-   * Big window or fullscreen: the square stops growing and stays centred (the water fills
-   * the rest), so the content never floats in an empty square.
-   */
-  align-self: center;
-  /* At most 1.8 times wider than high: the diagonal keeps a nice angle on wide screens. */
-  width: min(calc(100% - 48px), 1320px, calc((100vh - 110px) * 1.8));
-  min-height: 0;
-  max-height: 860px;
-  margin: 22px 24px;
-  /* Width of the empty strip between the two triangles (read by main.ts). */
-  --home-gap: 8px;
-}
-
-.tri {
-  position: absolute;
-  inset: 0;
-  backdrop-filter: blur(16px) saturate(1.3);
-}
-
-.tri-a {
-  background: var(--tri-a);
-  clip-path: polygon(0 0, 98.4% 0, 0 98.4%);
-}
-
-.tri-b {
-  background: var(--tri-b);
-  clip-path: polygon(100% 1.6%, 100% 100%, 1.6% 100%);
-}
-
-/* Glossy reflection on the glass */
-.tri::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 55%;
-  background: var(--gloss);
-}
-
-.tri-b::before {
-  inset: 45% 0 0;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0%), rgb(255 255 255 / 15%));
-}
-
-.outline {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.outline path {
-  fill: none;
-  stroke: var(--tri-stroke);
-  stroke-width: 1.3;
-  filter: drop-shadow(0 6px 14px rgb(10 60 110 / 30%));
-}
-
-.outline line {
-  stroke: url('#seam-gradient');
-  stroke-width: 2;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgb(255 255 255 / 80%));
-}
-
-/*
- * The logo lies across the cut on purpose: each half takes the colour of its triangle,
- * as if the remora swam through it. Drawn as a mask so that it can be recoloured.
- */
-.logo-half {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.logo-half::before {
-  content: '';
-  position: absolute;
-  bottom: 7%;
-  left: 5%;
-  width: min(32%, 460px);
-  aspect-ratio: 1214 / 461;
-  background: currentColor;
-  opacity: var(--logo-opacity);
-  mask: url('../../../resources/logo.svg') center / contain no-repeat;
-}
-
-.logo-half--a {
-  color: var(--logo-teal);
-  clip-path: polygon(0 0, 98.4% 0, 0 98.4%);
-}
-
-.logo-half--b {
-  color: var(--logo-blue);
-  clip-path: polygon(100% 1.6%, 100% 100%, 1.6% 100%);
-}
-
-.zone {
-  position: absolute;
-  width: 43%;
-}
-
-.zone--host {
-  top: 26px;
-  left: 30px;
-  --zone-accent: var(--accent-a);
-}
-
-.zone--viewer {
-  right: 30px;
-  bottom: 22px;
-  --zone-accent: var(--accent-b);
-}
-
-.zone-label {
-  margin: 0 0 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--zone-accent);
-}
-
-.zone h2 {
-  margin: 0 0 6px;
-  font-size: 19px;
-}
-
-.hint {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.label {
-  display: block;
-  margin: 12px 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.big-value {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: 3px;
-  font-variant-numeric: tabular-nums;
-  color: var(--zone-accent);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 70%);
-}
-
-@media (prefers-color-scheme: dark) {
-  .big-value {
-    text-shadow: 0 0 14px rgb(94 234 212 / 45%);
-  }
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-/* Two fields side by side (identifier + password), to fit in the triangle. */
-.field-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: var(--home-gap);
+  row-gap: 22px;
+  align-self: center;
+  /* Centred vertically too when the window is taller than the home screen. */
+  margin-block: auto;
+  width: min(100%, 1340px);
+  min-height: 0;
+  max-height: 760px;
+  padding: var(--space-2) 28px 28px;
 }
 
-.field {
+/* The shark: this computer */
+.hull {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  grid-column: 1 / 3;
+  grid-row: 1 / 3;
+  /* Leaves the bottom left corner to the files. */
+  min-height: 0;
+  padding: 34px 40px 30px;
+  border-radius: var(--radius-3);
+  background: radial-gradient(120% 90% at 10% 0%, var(--block-1), var(--block-2));
+  color: var(--block-ink);
+  overflow: hidden;
 }
 
-/* Bigger window: the content grows with the square, by steps. */
-@media (min-width: 1200px) and (min-height: 820px) {
-  .zone {
-    zoom: 1.2;
-  }
+/* Each line is as wide as its text: main.ts measures them to keep them clear of the cut. */
+.hull-top > * {
+  width: fit-content;
+  max-width: 100%;
 }
 
-@media (min-width: 1500px) and (min-height: 960px) {
-  .zone {
-    zoom: 1.4;
-  }
+.hull-title {
+  max-width: 22ch;
+  font: 600 1.5rem/1.18 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.hull-lead {
+  max-width: 40ch;
+  margin-top: var(--space-2);
+  font-size: 0.9375rem;
+  opacity: 0.9;
+}
+
+.credential {
+  margin-top: 22px;
+}
+
+.credential + .credential {
+  margin-top: var(--space-4);
+}
+
+.credential-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.credential-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.credential-value {
+  font: 600 1.5rem/1.1 var(--font-display);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.credential-value--id {
+  font-weight: 700;
+  font-size: 2.5rem;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* Small rounded button on the teal block (Copy, Change) */
+.chip {
+  padding: 6px 12px;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  color: inherit;
+  font: 600 0.8125rem var(--font-body);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: rgb(255 255 255 / 22%);
 }
 
 /*
- * Small window: the triangles would be too small for their content. The home screen then
- * shows two glass cards side by side.
+ * The two free corners: recent activity (top right) and files (bottom left). Both sides use
+ * them, so they belong to neither block.
  */
-@media (max-width: 880px), (max-height: 600px) {
-  .home {
-    display: grid;
-    /* minmax(0, …): a long name must shrink with ellipsis, not widen the column. */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 18px;
-    align-content: start;
-    overflow: visible;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .tri,
-  .outline,
-  .logo-half {
-    display: none;
-  }
-
-  .zone {
-    position: static;
-    width: auto;
-    padding: 18px 20px;
-    border: 1px solid var(--glass-line);
-    border-radius: 18px;
-    backdrop-filter: blur(16px);
-    box-shadow: 0 8px 24px rgb(10 60 110 / 18%);
-  }
-
-  .zone--host {
-    background: var(--tri-a);
-  }
-
-  .zone--viewer {
-    background: var(--tri-b);
-  }
-
-  .field-row {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  /* Narrow cards: content goes to the next line instead of being cut. */
-  .row {
-    flex-wrap: wrap;
-  }
-
-  /* `.home` first: these rules must win over the general ones written further down. */
-  .home .account-bar {
-    flex-wrap: wrap;
-    border-radius: 14px;
-  }
-
-  .home .account-bar span {
-    white-space: normal;
-  }
+.corner {
+  min-width: 0;
+  padding: var(--space-2) var(--space-1) 0;
 }
 
-/* ---------- Buttons ---------- */
-.button {
+.corner--activity {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.corner--files {
+  grid-column: 1;
+  grid-row: 3;
+  padding-top: 0;
+}
+
+.corner h2 {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  font: 600 0.875rem var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.corner .empty {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* The remora: the technician's module, clinging to the block's cut */
+.module {
+  /* Width of the cut-off corner, set by main.ts. */
+  --cut-width: 0px;
   position: relative;
-  overflow: hidden;
-  padding: 9px 20px;
-  border: none;
-  border-radius: 999px;
-  color: #ffffff;
-  font: 700 14px var(--font);
-  cursor: pointer;
-  /* "Jelly" button: blue to teal, with a shine on its top half */
-  background: linear-gradient(180deg, #4f8df7 0%, #2563eb 50%, #12a594 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 70%),
-    inset 0 -2px 6px rgb(0 60 90 / 30%),
-    0 4px 12px rgb(37 99 235 / 35%);
-  text-shadow: 0 1px 1px rgb(0 30 80 / 40%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  grid-column: 2 / 4;
+  grid-row: 2 / 4;
+  min-height: 0;
+  padding: var(--space-5) var(--space-6) 22px 36px;
+  border-radius: var(--radius-3);
+  background: var(--surface);
+  /* No shadow here: the cut (clip-path) would leave it only in the rounded corners. */
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
 }
 
-.button::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  right: 6%;
-  left: 6%;
-  height: 46%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 70%), rgb(255 255 255 / 10%));
-  pointer-events: none;
+/* Who the technician is and what this part does: on the top edge, right of the cut. */
+.module-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-left: calc(var(--cut-width) - 12px);
 }
 
-.button:hover:not(:disabled) {
-  filter: brightness(1.07);
-}
-
-.button--secondary {
-  border: 1px solid var(--soft-button-line);
-  background: var(--soft-button);
-  color: var(--text);
-  box-shadow: var(--soft-shadow);
-  text-shadow: none;
-}
-
-.button--secondary::before {
+.module-top:has(.account:not([hidden])) .module-hint {
   display: none;
 }
 
-/* Elements with the `hidden` attribute stay hidden whatever their display rule. */
-[hidden] {
-  display: none !important;
+.module-hint {
+  max-width: 34ch;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 
+.account {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.account-initial {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font: 700 1.125rem var(--font-display);
+}
+
+.account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.account-text strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.link-button {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--blue);
+  font: 600 0.8125rem var(--font-body);
+  cursor: pointer;
+}
+
+.link-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.module-title {
+  margin-top: var(--space-2);
+  text-wrap: balance;
+  color: var(--blue);
+  font: 600 1.5rem/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* The logo, as the remora's sucker, in the middle of the cut (placed by main.ts). */
+.joint {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0 0 8px var(--bg);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.joint-logo {
+  width: 44px;
+}
+
+/* Small window: no room for the cut. The two parts become two simple cards. */
+@media (max-width: 860px), (max-height: 600px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: start;
+    padding-top: var(--space-1);
+    overflow: auto;
+  }
+
+  .hull {
+    grid-column: 1;
+    grid-row: 1;
+    /* Let the row grow with the content: the page scrolls instead of cutting it. */
+    min-height: auto;
+    overflow: visible;
+    padding: var(--space-5);
+  }
+
+  .module {
+    grid-column: 2;
+    grid-row: 1;
+    box-shadow: var(--shadow);
+    justify-content: flex-start;
+    padding: var(--space-5);
+  }
+
+  .module-top {
+    margin-left: 0;
+  }
+
+  .corner,
+  .joint {
+    display: none;
+  }
+
+  .credential-value--id {
+    font-size: 2rem;
+  }
+}
+
+/* Bigger window: everything grows a little (text sizes are in rem). */
+@media (min-width: 1400px) and (min-height: 860px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+@media (min-width: 1700px) and (min-height: 980px) {
+  html {
+    font-size: 20px;
+  }
+}
+
+/* ---------- Forms and buttons ---------- */
 .form {
   display: flex;
   flex-direction: column;
 }
 
-.form label {
-  margin: 12px 0 4px;
-  font-size: 12px;
-  font-weight: 600;
+/* One field under the other: easier to read, and the form fills the module's height. */
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
 .input {
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: var(--field);
-  color: var(--text);
-  font: 15px var(--font);
-  box-shadow: inset 0 2px 4px rgb(10 60 110 / 12%);
+  color: var(--ink);
+  font: 500 1rem var(--font-body);
 }
 
 .input:focus {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow:
-    inset 0 2px 4px rgb(10 60 110 / 12%),
-    0 0 0 3px rgb(37 99 235 / 25%);
+  border-color: var(--blue);
+  outline: 3px solid var(--ring);
 }
 
-.input--mono {
-  letter-spacing: 1.5px;
+.input:disabled {
+  opacity: 0.6;
+}
+
+/* The remote computer's ID: digits spaced out, easy to check. */
+.input--code {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
+}
+
+.input--code::placeholder {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
 }
 
 .form-actions {
   display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  margin-top: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  background: var(--blue);
+  color: #ffffff;
+  font: 600 0.875rem var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 .button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: default;
 }
 
+.button--wide {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.form-actions .button--wide {
+  flex: 1;
+  margin-top: 0;
+}
+
+/* Secondary action (Cancel, Decline): outlined, same height. */
+.button--quiet {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button--accept {
+  background: var(--accept);
+}
+
 .button--danger {
-  background: linear-gradient(180deg, #f87171, #dc2626 55%, #b91c1c);
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 60%),
-    0 3px 10px rgb(220 38 38 / 35%);
+  background: var(--danger);
 }
 
-.account-bar .button {
-  flex-shrink: 0;
-  padding: 5px 12px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.account-bar span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.account-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 4px;
-  padding: 5px 6px 5px 14px;
-  border: 1px solid var(--soft-button-line);
-  border-radius: 999px;
-  background: var(--field);
-  color: var(--muted);
-  font-size: 13px;
+.button:focus-visible,
+.chip:focus-visible,
+.link-button:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .message {
   min-height: 1.2em;
-  margin: 12px 0 0;
+  margin-top: var(--space-2);
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 24px;
-  background: #dc2626;
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.banner-hint {
-  margin-left: 12px;
-  font-weight: 400;
-  opacity: 0.9;
-}
-
-.banner--pending {
-  background: #d97706;
-}
-
-.banner .button--danger {
-  background: #ffffff;
-  color: #b91c1c;
-  box-shadow: none;
-  text-shadow: none;
-}
-
-.viewer-session {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 57px);
-}
-
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 16px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
-}
-
-.screen {
-  position: relative;
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  background: #000000;
-}
-
-.screen-video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.screen-placeholder {
-  position: absolute;
-  margin: 0;
-  color: #98a2b3;
-}
-
-.dialog {
-  max-width: 440px;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--text);
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
-.dialog h2 {
-  margin-top: 0;
-  font-size: 18px;
-}
-
-.dialog-text {
-  font-size: 16px;
-}
-
-.countdown {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #dc2626;
-}
-
-.banner-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.button--ghost {
-  background: rgb(255 255 255 / 15%);
-  color: #ffffff;
-  border: 1px solid rgb(255 255 255 / 50%);
-  box-shadow: none;
-}
-
-/* On the red banner: flat buttons, no shine (readability first). */
-.banner .button::before {
-  display: none;
-}
-
-/* Host toggles that are OFF (view only, clipboard not shared): visibly different. */
-.button--ghost[aria-pressed='false'] {
-  background: transparent;
-  border-style: dashed;
-  opacity: 0.75;
-}
-
-.badge {
-  flex-shrink: 0;
-  white-space: nowrap;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--border);
-  font-size: 13px;
-}
-
-/* Something the host turned off: dimmed, with a dashed border. */
-.badge--off {
-  background: transparent;
-  border: 1px dashed var(--muted);
-  color: var(--muted);
-}
-
-.screen-video:focus {
-  outline: none;
-}
-
-/* View only: the cursor shows that clicks are not sent. */
-.screen-video--view-only {
-  cursor: not-allowed;
-}
-
-.stats-panel {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 70%);
-  color: #ffffff;
-  font-family: ui-monospace, monospace;
-  font-size: 12px;
-  pointer-events: none;
-}
-
-.toolbar-info,
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.toolbar-title {
-  overflow: hidden;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Square button that only shows an icon (its name is in `title` and `aria-label`). */
+/* Round button that only shows an icon (its name is in `title` and `aria-label`). */
 .icon-button {
   display: inline-flex;
   flex-shrink: 0;
@@ -892,28 +609,21 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--soft-button-line);
+  border: 1px solid var(--line);
   border-radius: 50%;
-  background: var(--soft-button);
-  color: var(--text);
-  box-shadow: var(--soft-shadow);
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .icon-button:hover {
-  filter: brightness(1.08);
+  background: var(--surface-soft);
 }
 
 .icon-button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--blue);
+  background: var(--blue);
   color: #ffffff;
-}
-
-.icon-button:focus-visible,
-.button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .icon-button svg {
@@ -941,12 +651,11 @@ body:has(#viewer-session:not([hidden])) .bubbles {
 .input-group-button {
   position: absolute;
   top: 50%;
-  right: 4px;
-  width: 30px;
-  height: 30px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
   border: none;
   background: transparent;
-  box-shadow: none;
   transform: translateY(-50%);
 }
 
@@ -966,10 +675,184 @@ body:has(#viewer-session:not([hidden])) .bubbles {
 }
 
 /* Pressed state of this button: same look as at rest (the icon already shows the state). */
-.input-group-button[aria-pressed='true'] {
+.input-group-button[aria-pressed='true'],
+.input-group-button:hover {
   border-color: transparent;
   background: transparent;
-  color: var(--text);
+  color: var(--ink);
+}
+
+/* ---------- Host side, during a session: the banner ---------- */
+/* Opaque and plain: it must be read at a glance, whatever is on screen. */
+.banner {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 28px;
+  background: var(--danger);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.banner--pending {
+  background: var(--warning);
+}
+
+/*
+ * "Live" dot before the text: white with a soft white ring, so it stands out on the red (or
+ * amber) banner. A red emoji would vanish on the red background.
+ */
+.banner-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 30%);
+  vertical-align: 1px;
+}
+
+.banner-hint {
+  margin-left: var(--space-3);
+  font-weight: 400;
+  opacity: 0.92;
+}
+
+.banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.banner .button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.button--ghost {
+  border-color: rgb(255 255 255 / 60%);
+  background: rgb(255 255 255 / 15%);
+  color: #ffffff;
+}
+
+/* Host toggles that are OFF (view only, clipboard not shared): visibly different. */
+.button--ghost[aria-pressed='false'] {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.8;
+}
+
+.banner .button--danger {
+  background: #ffffff;
+  color: #b91c1c;
+}
+
+/* ---------- Technician side, during a session ---------- */
+.viewer-session {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 28px var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.toolbar-info,
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toolbar-title {
+  overflow: hidden;
+  font: 600 0.875rem var(--font-display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.toolbar .button {
+  height: 34px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Something the host turned off: dimmed, with a dashed border. */
+.badge--off {
+  border-color: var(--muted);
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+
+.screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  background: #000000;
+}
+
+.screen-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.screen-video:focus {
+  outline: none;
+}
+
+/* View only: the cursor shows that clicks are not sent. */
+.screen-video--view-only {
+  cursor: not-allowed;
+}
+
+.screen-placeholder {
+  position: absolute;
+  color: #98a2b3;
+}
+
+.stats-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 70%);
+  color: #ffffff;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  pointer-events: none;
 }
 
 /* Sound of the remote computer: the icon shows the current state (sound on, or muted). */
@@ -990,7 +873,7 @@ body:has(#viewer-session:not([hidden])) .bubbles {
 
 .volume {
   width: 90px;
-  accent-color: var(--accent);
+  accent-color: var(--blue);
 }
 
 /* The fullscreen button shows "enter" or "exit" depending on the current state. */
@@ -1015,7 +898,6 @@ body:has(#viewer-session:not([hidden])) .bubbles {
 
 .is-fullscreen .viewer-session {
   position: relative;
-  height: 100vh;
 }
 
 /*
@@ -1030,9 +912,9 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   /* As wide as its content: without this, it would be squeezed into the right half. */
   width: max-content;
   max-width: calc(100% - 32px);
-  border: 1px solid var(--border);
+  margin: 0;
   border-top: none;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 20px 20px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
   transform: translate(-50%, calc(-100% + 6px));
   transition: transform 150ms ease;
@@ -1061,46 +943,183 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   transform: translate(-50%, 0);
 }
 
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .is-fullscreen .toolbar {
+    transition: none;
+  }
 }
 
-/* Settings panel, under the settings button (a popover is shown above everything else). */
+/* ---------- Host side: the request dialog ---------- */
+.dialog {
+  max-width: 480px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-3);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 40px 80px -30px rgb(0 20 40 / 55%),
+    0 0 0 1px var(--line);
+}
+
+.dialog::backdrop {
+  background: rgb(4 14 22 / 55%);
+}
+
+/* The dialog clings to the screen like the module clings to the block: logo on its top edge. */
+.consent {
+  width: min(480px, calc(100vw - 32px));
+  margin-top: max(60px, calc(50vh - 260px));
+  padding: 44px 34px 24px;
+  overflow: visible;
+}
+
+.joint--dialog {
+  top: 0;
+  left: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.consent-title {
+  font: 600 1.3rem/1.25 var(--font-display);
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.consent-name {
+  color: var(--blue);
+}
+
+.consent-lead {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  text-align: center;
+}
+
+.consent-if {
+  margin-top: var(--space-5);
+  font-weight: 600;
+}
+
+.consent-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-4) 18px;
+  border-radius: var(--radius-2);
+  background: var(--surface-soft);
+  list-style: none;
+}
+
+.consent-list li::before {
+  content: '✓';
+  margin-right: 10px;
+  color: var(--teal-ink);
+  font-weight: 800;
+}
+
+.consent-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: var(--space-3);
+  margin-top: 22px;
+}
+
+.consent-actions .button {
+  height: 50px;
+}
+
+.countdown {
+  margin-top: var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Short window: the two fields side by side (decided by main.ts, see layoutHome). */
+.module--compact .field-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* ---------- Keyboard shortcuts panel (same frame as the settings panel) ---------- */
+.shortcuts-panel {
+  width: 400px;
+}
+
+.shortcuts-panel h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font: 600 0.75rem var(--font-display);
+  color: var(--teal-ink);
+}
+
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: 0.8125rem;
+}
+
+.shortcut dt {
+  flex: 1;
+  min-width: 0;
+}
+
+.keys {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+/* A key drawn as a key: thicker bottom edge, like a keycap. */
+kbd {
+  min-width: 26px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: 600 0.75rem var(--font-body);
+  text-align: center;
+}
+
+/* ---------- Settings panel, under the settings button ---------- */
+/* A "popover" is shown above everything else; a click outside or Escape closes it. */
 .settings-panel {
   position: fixed;
-  inset: 60px 24px auto auto;
-  width: 300px;
+  inset: 60px 28px auto auto;
+  width: 320px;
   margin: 0;
-  padding: 16px 18px 18px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+  padding: 20px 22px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
 }
 
 .settings-panel h2 {
-  margin: 0;
-  font-size: 15px;
+  font: 600 1rem var(--font-display);
 }
 
 .settings-panel label {
   display: block;
-  margin: 14px 0 4px;
-  font-size: 13px;
+  margin: var(--space-4) 0 6px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
-.settings-panel select,
-.settings-panel .input {
-  width: 100%;
-}
-
 .settings-hint {
-  margin: 4px 0 0;
-  font-size: 12px;
+  margin-top: 6px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1109,11 +1128,10 @@ body:has(#viewer-session:not([hidden])) .bubbles {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 
 .settings-message {
-  margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }

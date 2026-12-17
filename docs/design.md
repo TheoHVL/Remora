@@ -32,21 +32,45 @@ inkscape apps/desktop/resources/icon.svg -w 512 -h 512 -o apps/desktop/resources
 
 ## Couleurs
 
-| Rôle                      | Couleur   | Usage                                        |
-| ------------------------- | --------- | -------------------------------------------- |
-| Principale                | `#2563EB` | Bleu océan : boutons principaux, liens, logo |
-| Secondaire                | `#14B8A6` | Vert d'eau : accents, dégradé du logo        |
-| Fond sombre               | `#0B1220` | Bleu abysse                                  |
-| État « connecté »         | `#22C55E` | Badge de statut uniquement                   |
-| État « en attente »       | `#F59E0B` | Bandeau pendant le choix de l'écran          |
-| État « partage / danger » | `#EF4444` | Bandeau de partage, fin de session           |
+| Rôle                      | Clair     | Sombre    | Usage                                               |
+| ------------------------- | --------- | --------- | --------------------------------------------------- |
+| Bleu (technicien)         | `#2457E6` | `#5A86FF` | Côté technicien : boutons principaux, liens, titres |
+| Vert d'eau (ce poste)     | `#0B8F84` | `#0E7F76` | Bloc « ce poste », bouton « Accepter », accents     |
+| Fond                      | `#F2F6F8` | `#081219` | Fond de la fenêtre (le sombre est un bleu abysse)   |
+| État « connecté »         | `#15803D` | `#4ADE80` | Badge de statut uniquement                          |
+| État « en attente »       | `#B45309` | `#F59E0B` | Bandeau pendant le choix de l'écran                 |
+| État « partage / danger » | `#C62828` | `#EF4444` | Bandeau de partage, fin de session                  |
 
-Les couleurs d'état ont un **sens** (vert = tout va bien, orange = en attente, rouge = attention) : elles ne servent jamais à la décoration. C'est pour cela que la couleur secondaire est un vert d'eau, et non un vert franc.
+Les deux couleurs principales ont un **sens** : le vert d'eau désigne toujours _ce poste_ (la personne aidée), le bleu toujours _le technicien_. Les couleurs d'état (vert = tout va bien, orange = en attente, rouge = attention) ne servent jamais à la décoration. C'est pour cela que la couleur du poste est un vert d'eau, et non un vert franc.
+
+Toutes les couleurs sont des variables CSS (`--teal`, `--blue`…) définies une fois en haut de `style.css`, avec une version pour chaque thème. Le texte garde un contraste d'au moins 4,5:1 avec son fond.
 
 ## Typographie
 
-- Textes : la police du système (`system-ui`), lisible et familière sur chaque OS.
-- ID et mots de passe : une police à chasse fixe (`ui-monospace`), où chaque chiffre est facile à distinguer.
+| Usage                               | Police                   | Pourquoi                                                   |
+| ----------------------------------- | ------------------------ | ---------------------------------------------------------- |
+| Titres, boutons, ID et mot de passe | **Unbounded** (variable) | Large et géométrique : donne son caractère à l'application |
+| Textes                              | **Onest** (variable)     | Sobre et très lisible en petite taille, accents complets   |
+
+Les deux polices sont sous licence libre (SIL Open Font License) et **incluses dans l'application** (paquets `@fontsource-variable/*`) : rien n'est téléchargé au lancement, et l'affichage est le même sous Windows et Linux. Les chiffres de l'ID ont tous la même largeur (`tabular-nums`) pour être faciles à dicter.
+
+Les tailles de texte sont en `rem` : sur un grand écran, toute l'interface grandit d'un coup (18 px puis 20 px au lieu de 16 px).
+
+## L'accueil : « le rémora et le requin »
+
+L'accueil illustre le nom de l'application :
+
+- le **grand bloc vert d'eau** est le requin : _ce poste_, avec son ID et son mot de passe ;
+- le **module blanc** est le rémora : la partie technicien, qui « s'accroche » au bloc le long de sa coupe en diagonale ;
+- le **logo**, posé au milieu de la coupe, joue le rôle de la ventouse.
+
+Les deux coins libres accueillent ce qui sert **aux deux côtés** : l'activité récente en haut à droite, les fichiers échangés en bas à gauche. Ils restent en dehors des deux blocs pour ne pas sembler appartenir à l'un d'eux. Dans le module, les champs sont l'un sous l'autre : le formulaire occupe la hauteur libre sous la coupe. La coupe est calculée par le code (`home-shape.ts`) pour ne jamais toucher un texte : elle descend si l'ID est long, et s'arrête avant le formulaire. Dans une petite fenêtre, la coupe disparaît et les deux parties deviennent deux cartes côte à côte.
+
+Les raccourcis clavier sont réunis dans un petit menu (bouton clavier en haut à droite, ou touche F1). Chaque touche y est dessinée comme une vraie touche, avec un bord inférieur plus épais.
+
+La fenêtre d'accord reprend la même idée : le logo est posé sur son bord, le nom du technicien est en bleu et la liste dit exactement ce qu'il pourra faire.
+
+> Méthode : la refonte s'appuie sur des règles publiques, lues avant de dessiner : le guide `frontend-design` d'Anthropic (une idée forte plutôt qu'un style générique), l'échelle de tailles d'Open Props et le guide de code HTML/CSS de Mark Otto.
 
 ## Ton des textes
 

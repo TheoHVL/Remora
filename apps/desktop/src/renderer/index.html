@@ -10,15 +10,10 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <!-- Decoration: bubbles rising in the water -->
-    <div class="bubbles" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-
     <!-- Always visible on the controlled device while a session is running -->
     <div id="host-banner" class="banner" hidden>
       <span>
-        <span id="host-banner-icon">🔴</span> <span id="host-banner-text"></span>
+        <span class="banner-dot" aria-hidden="true"></span><span id="host-banner-text"></span>
         <span id="host-shortcut" class="banner-hint" hidden></span>
       </span>
       <div class="banner-actions">
@@ -35,6 +30,17 @@
       <div class="topbar-actions">
         <span id="status" class="status status--offline" data-i18n="status.offline"></span>
         <button
+          id="shortcuts-button"
+          class="icon-button"
+          popovertarget="shortcuts-panel"
+          data-i18n-title="shortcuts.button"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="12" rx="2.5" />
+            <path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" />
+          </svg>
+        </button>
+        <button
           id="settings-button"
           class="icon-button"
           popovertarget="settings-panel"
@@ -48,6 +54,37 @@
         </button>
       </div>
     </header>
+
+    <!-- Keyboard shortcuts (also opened with F1) -->
+    <div id="shortcuts-panel" class="settings-panel shortcuts-panel" popover>
+      <h2 data-i18n="shortcuts.title"></h2>
+      <h3 data-i18n="shortcuts.host"></h3>
+      <dl class="shortcut-list">
+        <div class="shortcut">
+          <dt data-i18n="shortcuts.stop"></dt>
+          <dd id="shortcut-stop-keys" class="keys"></dd>
+        </div>
+        <div class="shortcut">
+          <dt data-i18n="shortcuts.decline"></dt>
+          <dd class="keys"><kbd data-i18n="keys.escape"></kbd></dd>
+        </div>
+      </dl>
+      <h3 data-i18n="shortcuts.viewer"></h3>
+      <dl class="shortcut-list">
+        <div class="shortcut">
+          <dt data-i18n="shortcuts.fullscreen"></dt>
+          <dd class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd data-i18n="keys.enter"></kbd></dd>
+        </div>
+      </dl>
+      <h3 data-i18n="shortcuts.general"></h3>
+      <dl class="shortcut-list">
+        <div class="shortcut">
+          <dt data-i18n="shortcuts.help"></dt>
+          <dd class="keys"><kbd>F1</kbd></dd>
+        </div>
+      </dl>
+      <p class="settings-hint" data-i18n="shortcuts.note"></p>
+    </div>
 
     <!-- Settings: a "popover" opens and closes by itself (click outside or Escape closes it) -->
     <div id="settings-panel" class="settings-panel" popover>
@@ -82,164 +119,173 @@
     </div>
 
     <!--
-      Home: one big square cut along its diagonal. Top-left triangle = this computer,
-      bottom-right triangle = the remote computer. The logo lies across the cut.
+      Home. Big teal block = this computer ("the shark"). The technician's module ("the
+      remora") clings to its diagonal cut, with the logo as the sucker in the middle of the cut.
+      The cut is computed at every resize by home-shape.ts.
     -->
     <main id="home" class="home">
-      <div class="tri tri-a" aria-hidden="true"></div>
-      <div class="tri tri-b" aria-hidden="true"></div>
-      <div class="logo-half logo-half--a" aria-hidden="true"></div>
-      <div class="logo-half logo-half--b" aria-hidden="true"></div>
-      <!-- Paths drawn by home-shape.ts at the window's size (also used to cut the glass). -->
-      <svg id="home-outline" class="outline" aria-hidden="true">
-        <path id="outline-host" />
-        <path id="outline-viewer" />
-        <defs>
-          <!-- Teal (this computer) → white → blue (remote computer), fading out at both ends. -->
-          <linearGradient id="seam-gradient" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stop-color="#14b8a6" stop-opacity="0" />
-            <stop offset="0.12" stop-color="#14b8a6" />
-            <stop offset="0.5" stop-color="#ffffff" />
-            <stop offset="0.88" stop-color="#2563eb" />
-            <stop offset="1" stop-color="#2563eb" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <line id="outline-seam" />
-      </svg>
-
-      <section class="zone zone--host">
-        <p class="zone-label" data-i18n="host.label"></p>
-        <h2 data-i18n="host.title"></h2>
-        <p class="hint" data-i18n="host.hint"></p>
-
-        <span class="label" data-i18n="host.idLabel"></span>
-        <div id="device-id" class="big-value">— — —</div>
-
-        <span class="label" data-i18n="host.passwordLabel"></span>
-        <div class="row">
-          <div id="password" class="big-value"></div>
-          <button
-            id="new-password"
-            class="button button--secondary"
-            data-i18n="host.newPassword"
-          ></button>
+      <section class="hull" aria-labelledby="host-title">
+        <div class="hull-top">
+          <h2 id="host-title" class="hull-title" data-i18n="host.title"></h2>
+          <p class="hull-lead" data-i18n="host.hint"></p>
+          <div class="credential">
+            <span class="credential-label" data-i18n="host.idLabel"></span>
+            <div class="credential-row">
+              <span id="device-id" class="credential-value credential-value--id">— — —</span>
+              <button id="copy-id" type="button" class="chip" data-i18n="host.copy"></button>
+            </div>
+          </div>
+          <div class="credential">
+            <span class="credential-label" data-i18n="host.passwordLabel"></span>
+            <div class="credential-row">
+              <span id="password" class="credential-value"></span>
+              <button
+                id="new-password"
+                type="button"
+                class="chip"
+                data-i18n="host.newPassword"
+              ></button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="zone zone--viewer">
-        <p class="zone-label" data-i18n="viewer.label"></p>
-        <h2 data-i18n="viewer.title"></h2>
+      <!--
+        Shared by both sides (the person helped and the technician), so outside both blocks:
+        activity top right, files bottom left.
+      -->
+      <aside class="corner corner--activity" aria-labelledby="activity-title">
+        <h2 id="activity-title" data-i18n="activity.title"></h2>
+        <p class="empty" data-i18n="activity.empty"></p>
+      </aside>
 
-        <!-- Only technicians with an account (created on the server) can take control -->
-        <form id="login-form" class="form">
-          <p class="hint" data-i18n="login.hint"></p>
-          <div class="field-row">
-            <div class="field">
-              <label for="login-username" data-i18n="login.username"></label>
-              <input
-                id="login-username"
-                class="input"
-                autocomplete="username"
-                maxlength="64"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="login-password" data-i18n="login.password"></label>
-              <input
-                id="login-password"
-                class="input"
-                type="password"
-                autocomplete="current-password"
-                maxlength="200"
-                required
-              />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button
-              id="login-button"
-              type="submit"
-              class="button"
-              data-i18n="login.submit"
-            ></button>
-          </div>
-          <p id="login-message" class="message" role="status"></p>
-        </form>
+      <aside class="corner corner--files" aria-labelledby="files-title">
+        <h2 id="files-title" data-i18n="files.title"></h2>
+        <p class="empty" data-i18n="files.empty"></p>
+      </aside>
 
-        <div id="account-bar" class="account-bar" hidden>
-          <span id="account-name"></span>
-          <button
-            id="logout-button"
-            type="button"
-            class="button button--secondary"
-            data-i18n="login.logout"
-          ></button>
+      <span id="home-joint" class="joint" aria-hidden="true">
+        <img class="joint-logo" alt="" />
+      </span>
+
+      <section class="module" aria-labelledby="viewer-title">
+        <!-- Top right of the module, beside the cut: who the technician is, what this part does -->
+        <div class="module-top">
+          <div id="account-bar" class="account" hidden>
+            <span id="account-initial" class="account-initial" aria-hidden="true"></span>
+            <span class="account-text">
+              <strong id="account-name"></strong>
+              <span data-i18n="login.role"></span>
+              <button
+                id="logout-button"
+                type="button"
+                class="link-button"
+                data-i18n="login.logout"
+              ></button>
+            </span>
+          </div>
+          <h2 id="viewer-title" class="module-title"></h2>
+          <p id="login-hint" class="module-hint" data-i18n="login.hint"></p>
         </div>
 
-        <form id="connect-form" class="form" hidden>
-          <div class="field-row">
-            <div class="field">
-              <label for="target-id" data-i18n="viewer.idLabel"></label>
-              <input
-                id="target-id"
-                class="input input--mono"
-                inputmode="numeric"
-                autocomplete="off"
-                placeholder="123 456 789"
-                maxlength="15"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="target-password" data-i18n="viewer.passwordLabel"></label>
-              <div class="input-group">
+        <div class="module-body">
+          <!-- Only technicians with an account (created on the server) can take control -->
+          <form id="login-form" class="form">
+            <div class="field-row">
+              <div class="field">
+                <label for="login-username" data-i18n="login.username"></label>
                 <input
-                  id="target-password"
+                  id="login-username"
                   class="input"
-                  type="password"
-                  autocomplete="off"
+                  autocomplete="username"
                   maxlength="64"
                   required
                 />
-                <button
-                  id="password-visibility"
-                  type="button"
-                  class="icon-button input-group-button"
-                  aria-pressed="false"
-                  aria-controls="target-password"
-                >
-                  <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1" />
-                    <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
-                  </svg>
-                </button>
+              </div>
+              <div class="field">
+                <label for="login-password" data-i18n="login.password"></label>
+                <input
+                  id="login-password"
+                  class="input"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="200"
+                  required
+                />
               </div>
             </div>
-          </div>
-
-          <div class="form-actions">
             <button
-              id="connect-button"
+              id="login-button"
               type="submit"
-              class="button"
-              data-i18n="viewer.connect"
+              class="button button--wide"
+              data-i18n="login.submit"
             ></button>
-            <button
-              id="cancel-button"
-              type="button"
-              class="button button--secondary"
-              data-i18n="viewer.cancel"
-              hidden
-            ></button>
-          </div>
-          <p id="connect-message" class="message" role="status"></p>
-        </form>
+            <p id="login-message" class="message" role="status"></p>
+          </form>
+
+          <form id="connect-form" class="form" hidden>
+            <div class="field-row">
+              <div class="field">
+                <label for="target-id" data-i18n="viewer.idLabel"></label>
+                <input
+                  id="target-id"
+                  class="input input--code"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="123 456 789"
+                  maxlength="15"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="target-password" data-i18n="viewer.passwordLabel"></label>
+                <div class="input-group">
+                  <input
+                    id="target-password"
+                    class="input"
+                    type="password"
+                    autocomplete="off"
+                    maxlength="64"
+                    required
+                  />
+                  <button
+                    id="password-visibility"
+                    type="button"
+                    class="icon-button input-group-button"
+                    aria-pressed="false"
+                    aria-controls="target-password"
+                  >
+                    <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1" />
+                      <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+                      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button
+                id="connect-button"
+                type="submit"
+                class="button button--wide"
+                data-i18n="viewer.connect"
+              ></button>
+              <button
+                id="cancel-button"
+                type="button"
+                class="button button--quiet"
+                data-i18n="viewer.cancel"
+                hidden
+              ></button>
+            </div>
+            <p id="connect-message" class="message" role="status"></p>
+          </form>
+        </div>
       </section>
     </main>
 
@@ -305,19 +351,33 @@
     </section>
 
     <!-- Host side: the user must explicitly accept every request -->
-    <dialog id="consent" class="dialog">
-      <h2 data-i18n="consent.title"></h2>
-      <p id="consent-text" class="dialog-text"></p>
-      <p class="hint" data-i18n="consent.warning"></p>
-      <p id="consent-countdown" class="countdown"></p>
-      <div class="form-actions">
+    <dialog id="consent" class="dialog consent" aria-labelledby="consent-heading">
+      <span class="joint joint--dialog" aria-hidden="true"><img class="joint-logo" alt="" /></span>
+      <!-- textContent only (never innerHTML): the name comes from the network -->
+      <h2 id="consent-heading" class="consent-title">
+        <span id="consent-name" class="consent-name"></span>
+        <span data-i18n="consent.wants"></span>
+      </h2>
+      <p class="consent-lead" data-i18n="consent.warning"></p>
+      <p class="consent-if" data-i18n="consent.ifAccepted"></p>
+      <ul class="consent-list">
+        <li id="consent-sees"></li>
+        <li data-i18n="consent.controls"></li>
+        <li id="consent-stop"></li>
+      </ul>
+      <div class="consent-actions">
         <button
           id="consent-decline"
-          class="button button--secondary"
+          class="button button--quiet"
           data-i18n="consent.decline"
         ></button>
-        <button id="consent-accept" class="button" data-i18n="consent.accept"></button>
+        <button
+          id="consent-accept"
+          class="button button--accept"
+          data-i18n="consent.accept"
+        ></button>
       </div>
+      <p id="consent-countdown" class="countdown"></p>
     </dialog>
 
     <script type="module" src="./src/main.ts"></script>

@@ -174,8 +174,9 @@ Par ordre de priorité :
 
 - ✅ **Son** de l'ordinateur distant (Windows) : bouton muet et réglage du volume côté technicien, bandeau « Votre écran et le son sont partagés » côté hôte. Si le son ne peut pas être capturé, l'écran seul est partagé. Sous Linux, la capture du son système n'est pas disponible : limite documentée.
 - ✅ **Presse-papiers partagé** (texte, dans les deux sens), activable ou désactivable à tout moment par la personne aidée. Seul ce qui est copié pendant la session est partagé, jamais le contenu déjà présent ; textes limités à 50 000 caractères
-- 🟧 **Historique des sessions dans l'appli**, des deux côtés : le technicien voit ses sessions (journal du serveur), la personne aidée voit qui s'est connecté à son poste, quand et combien de temps (enregistré sur son PC, sans compte)
-- 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale
+- 🟧 **Historique des sessions dans l'appli**, des deux côtés : le technicien voit ses sessions (journal du serveur), la personne aidée voit qui s'est connecté à son poste, quand et combien de temps (enregistré sur son PC, sans compte). Il s'affiche dans « Activité récente » sur l'accueil.
+- 🟧 **Nom des postes** : le nom de l'ordinateur aidé n'est envoyé au technicien **qu'après l'accord** de la personne aidée. Le technicien peut aussi donner son propre nom à un poste (enregistré par ID), affiché dans l'activité et l'historique à la place du numéro.
+- 🟧 **Transfert de fichiers** : découpage en morceaux, contrôle du débit (`bufferedAmount`), barre de progression, **confirmation côté receveur**, taille maximale. D'abord du technicien vers le poste aidé, puis dans l'autre sens (v1.0.0) ; celui qui reçoit accepte toujours. Les fichiers envoyés et reçus s'affichent dans « Fichiers », des deux côtés.
 - 🟧 **Raccourcis système** (touche Windows, Alt+Tab…) : boutons dédiés dans la barre d'outils
 - 🟨 Masquer le curseur distant et n'afficher que le curseur local (latence perçue plus faible)
 - 🟨 Ctrl+Alt+Suppr (nécessite un service Windows), réglage de qualité vidéo
@@ -214,7 +215,8 @@ Deux habitudes réduisent le risque de la dernière semaine :
 - Ensuite : fin des fonctions prévues, tests complets et version **v1.0.0**
 
 - 🟥 Installateurs Windows / Linux (electron-builder), construits par la CI sur les 2 systèmes
-- 🟧 **Passe de design**, style « Aero » : verre dépoli, eau et bulles, thèmes clair et sombre. Accueil en un carré coupé en deux triangles (turquoise : ce poste, bleu : poste distant), logo traversé par la coupe. Bandeau de l'hôte et fenêtre d'accord opaques, toujours lisibles.
+- ✅ **Refonte du design** « le rémora et le requin » (remplace le premier essai de style « Aero ») : le grand bloc vert d'eau représente ce poste, le module du technicien s'accroche à sa coupe en diagonale et le logo sert de ventouse. Polices libres incluses (Unbounded, Onest), thèmes clair et sombre, fenêtre d'accord avec la liste de ce que le technicien pourra faire. Détails dans `docs/design.md`.
+- ✅ **Liste des raccourcis clavier** dans un petit menu (bouton clavier en haut à droite ou touche F1). Elle remplace le rappel de Ctrl+Alt+Q sur l'accueil ; ce raccourci reste affiché dans la fenêtre d'accord et dans le bandeau pendant la session.
 - 🟥 Documentation : `README` (installation, usage), `docs/architecture.md`, `docs/protocole.md`, `docs/securite.md`
 - 🟥 Captures d'écran / GIF de démo
 - 🟥 Démo + guide de déploiement et de maintenance (`docs/deploiement.md`)

@@ -1,91 +1,92 @@
 import { describe, expect, it } from 'vitest';
-import { homeShape, roundedPolygon } from './home-shape.js';
+import { computeCut, type CutInput } from './home-shape.js';
 
-/** All the numbers of a path, as [x, y] pairs. */
-function points(path: string): [number, number][] {
-  const numbers = (path.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
-  const pairs: [number, number][] = [];
-  for (let i = 0; i + 1 < numbers.length; i += 2) {
-    pairs.push([numbers[i] ?? 0, numbers[i + 1] ?? 0]);
-  }
-  return pairs;
+/** Layout close to the real window (960 × 700): block on the left, module bottom right. */
+const base: CutInput = {
+  block: { x: 28, y: 70, width: 600, height: 600 },
+  module: { x: 358, y: 250, width: 574, height: 420 },
+  gap: 14,
+  blockContent: [],
+  moduleContentHeight: 200,
+  slope: 0.68,
+  margin: 12,
+};
+
+/** The polygon's points, as [x, y] pairs. */
+function points(clip: string): [number, number][] {
+  const inside = /polygon\((.*)\)/.exec(clip)?.[1] ?? '';
+  return inside.split(', ').map((pair) => {
+    const [x = '0', y = '0'] = pair.split(' ');
+    return [Number.parseFloat(x), Number.parseFloat(y)];
+  });
 }
 
-/** Signed distance to the diagonal x/W + y/H = 1 (negative on the top-left side). */
-function distanceToCut(point: [number, number], width: number, height: number): number {
-  return ((point[0] / width + point[1] / height - 1) * width * height) / Math.hypot(width, height);
+/** Distance from a point to the line through a and b. */
+function distance(p: [number, number], a: [number, number], b: [number, number]): number {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  return Math.abs(dy * (p[0] - a[0]) - dx * (p[1] - a[1])) / Math.hypot(dx, dy);
 }
 
-describe('roundedPolygon', () => {
-  it('without radius, goes straight through the corners', () => {
-    expect(
-      roundedPolygon(
-        [
-          [0, 0],
-          [10, 0],
-          [0, 10],
-        ],
-        [0, 0, 0],
-      ),
-    ).toBe('M0 0 Q0 0 0 0 L10 0 Q10 0 10 0 L0 10 Q0 10 0 10 Z');
+describe('computeCut', () => {
+  it('uses the preferred slope when nothing is in the way', () => {
+    const cut = computeCut(base);
+    // The module's corner is cut a gap beyond the block's right edge.
+    expect(cut.cutWidth).toBe(628 - 358 + 14);
+    expect(cut.cutHeight).toBeCloseTo(cut.cutWidth * 0.68, 5);
   });
 
-  it('starts and ends each curve `radius` pixels away from the corner', () => {
-    const path = roundedPolygon(
-      [
-        [0, 0],
-        [100, 0],
-        [100, 100],
-        [0, 100],
-      ],
-      [10, 10, 10, 10],
-    );
-    expect(path.startsWith('M0 10 Q0 0 10 0 L90 0 Q100 0 100 10')).toBe(true);
+  it('keeps the block exactly one gap away from the module', () => {
+    const cut = computeCut(base);
+    const a: [number, number] = [base.module.x, base.module.y + cut.cutHeight];
+    const b: [number, number] = [base.module.x + cut.cutWidth, base.module.y];
+    // Block points on its cut, back in page pixels.
+    const [, , right, corner] = points(cut.blockClip).map(([x, y]): [number, number] => [
+      x + base.block.x,
+      y + base.block.y,
+    ]);
+    expect(distance(right ?? [0, 0], a, b)).toBeCloseTo(14, 1);
+    expect(distance(corner ?? [0, 0], a, b)).toBeCloseTo(14, 1);
+    // Its straight edge runs a gap left of the module.
+    expect((corner ?? [0, 0])[0]).toBeCloseTo(base.module.x - 14, 1);
   });
 
-  it('never uses more than half of an edge', () => {
-    const path = roundedPolygon(
-      [
-        [0, 0],
-        [4, 0],
-        [0, 4],
-      ],
-      [50, 50, 50],
-    );
-    expect(path.startsWith('M0 2 Q0 0 2 0')).toBe(true);
-  });
-});
-
-describe('homeShape', () => {
-  const width = 1200;
-  const height = 700;
-  const gap = 20;
-  const shape = homeShape(width, height, { gap, cornerRadius: 0, tipRadius: 0, seamInset: 50 });
-
-  it('keeps the host triangle half a gap above the cut', () => {
-    const corners = points(shape.host).filter((p) => p[0] > 0 || p[1] > 0);
-    for (const corner of corners) {
-      expect(distanceToCut(corner, width, height)).toBeCloseTo(-gap / 2, 1);
-    }
+  it('puts the logo in the middle of the gap', () => {
+    const cut = computeCut(base);
+    const a: [number, number] = [base.module.x, base.module.y + cut.cutHeight];
+    const b: [number, number] = [base.module.x + cut.cutWidth, base.module.y];
+    expect(distance([cut.joint.x, cut.joint.y], a, b)).toBeCloseTo(7, 1);
+    expect(cut.joint.x).toBeGreaterThan(base.module.x - 14);
+    expect(cut.joint.x).toBeLessThan(628);
   });
 
-  it('keeps the viewer triangle half a gap below the cut', () => {
-    const corners = points(shape.viewer).filter((p) => p[0] < width || p[1] < height);
-    for (const corner of corners) {
-      expect(distanceToCut(corner, width, height)).toBeCloseTo(gap / 2, 1);
-    }
+  it('goes lower to clear the block content that crosses the cut', () => {
+    const free = computeCut(base);
+    const blocked = computeCut({
+      ...base,
+      moduleContentHeight: 100,
+      blockContent: [{ right: 450, bottom: 400 }],
+    });
+    expect(blocked.cutHeight).toBeGreaterThan(free.cutHeight);
+    // The block's cut now passes at least `margin` below that content.
+    const a: [number, number] = [base.module.x, base.module.y + blocked.cutHeight];
+    const b: [number, number] = [base.module.x + blocked.cutWidth, base.module.y];
+    const yAt450 = a[1] + ((b[1] - a[1]) * (450 - a[0])) / (b[0] - a[0]);
+    const shift = (14 * Math.hypot(blocked.cutWidth, blocked.cutHeight)) / blocked.cutWidth;
+    expect(yAt450 - shift).toBeGreaterThanOrEqual(400 + 12 - 0.5);
   });
 
-  it('puts the square corners in the corners of the box', () => {
-    expect(shape.host.startsWith('M0 0')).toBe(true);
-    expect(shape.viewer.startsWith(`M${String(width)} ${String(height)}`)).toBe(true);
+  it('ignores content that stays left of the straight edge', () => {
+    const cut = computeCut({ ...base, blockContent: [{ right: 300, bottom: 650 }] });
+    expect(cut.cutHeight).toBeCloseTo(computeCut(base).cutHeight, 5);
   });
 
-  it('stops the glowing line on the cut, before the corners of the box', () => {
-    const { x1, y1, x2, y2 } = shape.seam;
-    expect(distanceToCut([x1, y1], width, height)).toBeCloseTo(0, 1);
-    expect(distanceToCut([x2, y2], width, height)).toBeCloseTo(0, 1);
-    expect(Math.hypot(width - x1, y1)).toBeCloseTo(50, 1);
-    expect(Math.hypot(x2, height - y2)).toBeCloseTo(50, 1);
+  it('never cuts into the module form, even if the block content suffers', () => {
+    const cut = computeCut({ ...base, blockContent: [{ right: 600, bottom: 640 }] });
+    expect(cut.cutHeight).toBeLessThanOrEqual(420 - 200 - 12);
+    expect(cut.cramped).toBe(true);
+  });
+
+  it('is not cramped when the cut can clear everything', () => {
+    expect(computeCut(base).cramped).toBe(false);
   });
 });
