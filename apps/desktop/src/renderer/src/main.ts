@@ -1,8 +1,13 @@
 import {
+  decodeFileChunk,
   formatDeviceId,
+  MAX_FILE_NAME_LENGTH,
+  MAX_FILE_SIZE,
   normalizeDeviceId,
   parseHostEvent,
   parseViewerMessage,
+  type FileDeclineReason,
+  type FileEndResult,
   type HistoryEntry,
   type LoginFailure,
   type RejectReason,
@@ -18,7 +23,8 @@ import {
   t,
   type TranslationKey,
 } from './i18n.js';
-import { formatDuration, formatWhen } from './history-format.js';
+import { formatDuration, formatSize, formatWhen } from './history-format.js';
+import { sendFile } from './file-sender.js';
 import { addVisit, finishVisit, parseVisits, type HostVisit } from './host-history.js';
 import { generatePassword } from './password.js';
 import { computeCut, type Edge } from './home-shape.js';
@@ -137,6 +143,24 @@ const ui = {
   serverForm: element('server-form', HTMLFormElement),
   serverUrl: element('server-url', HTMLInputElement),
   serverMessage: element('server-message', HTMLElement),
+  filesList: element('files-list', HTMLUListElement),
+  filesEmpty: element('files-empty', HTMLElement),
+  fileSend: element('file-send', HTMLButtonElement),
+  fileInput: element('file-input', HTMLInputElement),
+  dropHint: element('drop-hint', HTMLElement),
+  viewerFile: element('viewer-file', HTMLElement),
+  viewerFileText: element('viewer-file-text', HTMLElement),
+  viewerFileProgress: element('viewer-file-progress', HTMLProgressElement),
+  viewerFileCancel: element('viewer-file-cancel', HTMLButtonElement),
+  hostFile: element('host-file', HTMLElement),
+  hostFileText: element('host-file-text', HTMLElement),
+  hostFileProgress: element('host-file-progress', HTMLProgressElement),
+  hostFileStop: element('host-file-stop', HTMLButtonElement),
+  fileOffer: element('file-offer', HTMLDialogElement),
+  fileOfferHeading: element('file-offer-heading', HTMLElement),
+  fileOfferName: element('file-offer-name', HTMLElement),
+  fileOfferSize: element('file-offer-size', HTMLElement),
+  fileOfferCountdown: element('file-offer-countdown', HTMLElement),
 };
 
 /**
@@ -223,6 +247,7 @@ function endSession(notifyPeer: boolean, byUser = false): void {
   setControlAllowed(true);
   window.remora.setClipboardSync(false);
   setClipboardAllowed(true);
+  stopFileTransfers();
   peer?.close();
   peer = null;
   ui.remoteVideo.srcObject = null;
@@ -323,16 +348,28 @@ function answerConsent(accepted: boolean, reason: RejectReason = 'declined'): vo
       window.remora.setRemoteControl(controlAllowed);
       peer?.send({ type: 'clipboard-mode', allowed: clipboardAllowed });
       window.remora.setClipboardSync(clipboardAllowed);
+      peer?.send({ type: 'file-transfer-ready', maxSize: MAX_FILE_SIZE });
     },
     onChannelMessage: (data) => {
       const message = parseViewerMessage(data);
       if (!message || role !== 'host') return;
-      if (message.type === 'clipboard') {
-        if (clipboardAllowed) window.remora.writeClipboard(message.text);
-        return;
+      switch (message.type) {
+        case 'clipboard':
+          if (clipboardAllowed) window.remora.writeClipboard(message.text);
+          return;
+        case 'file-offer':
+          onFileOffer(message);
+          return;
+        case 'file-cancel':
+          onFileCancelled(message.id);
+          return;
+        default:
+          // Filtered here (host page) and checked again in the main process.
+          if (controlAllowed) window.remora.sendInput(message);
       }
-      // Filtered here (host page) and checked again in the main process.
-      if (controlAllowed) window.remora.sendInput(message);
+    },
+    onFileChunk: (data) => {
+      if (role === 'host') onFileChunk(data);
     },
   });
   // If the screen capture is refused (e.g. the user closes the system picker), end the session.
@@ -440,6 +477,418 @@ window.remora.onEmergencyStop(() => {
   });
 });
 
+// ---------- Files (technician -> person helped) ----------
+
+/** One line of the "Files" corner. Kept in memory only: the list is empty at each launch. */
+interface FileLine {
+  direction: 'in' | 'out';
+  name: string;
+  size: number;
+  at: number;
+  status: 'progress' | 'sent' | 'received' | 'declined' | 'cancelled' | 'failed';
+  /** Received file: handle used to show it in its folder. */
+  handle?: number;
+}
+
+/** The person helped has this long to accept a file before it is declined. */
+const FILE_OFFER_TIMEOUT_SECONDS = 60;
+/** A finished transfer's message stays this long on screen. */
+const FILE_MESSAGE_MS = 6_000;
+/** Lines kept in the "Files" corner (the most recent ones are shown). */
+const MAX_FILE_LINES = 20;
+
+const fileLines: FileLine[] = [];
+/**
+ * Number of the next transfer. Random start: a chunk left over from another session can
+ * never be taken for a part of the current file.
+ */
+let nextTransferId = 1 + Math.floor(Math.random() * 2 ** 30);
+/** Viewer: whether the other app can receive files, and up to which size. */
+let filesAvailable = false;
+let fileMaxSize = MAX_FILE_SIZE;
+/** Viewer: the file offered or being sent (one at a time). */
+let outgoing: {
+  id: number;
+  file: File;
+  line: FileLine;
+  controller: AbortController;
+} | null = null;
+/** Host: the file offered or being received (one at a time). */
+let incoming: {
+  id: number;
+  name: string;
+  size: number;
+  received: number;
+  /** Given by the main process once the user has accepted. */
+  handle: number | null;
+  line: FileLine | null;
+} | null = null;
+let fileOfferTimer: ReturnType<typeof setInterval> | undefined;
+const fileMessageTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+
+function addFileLine(direction: FileLine['direction'], name: string, size: number): FileLine {
+  const line: FileLine = { direction, name, size, at: Date.now(), status: 'progress' };
+  fileLines.unshift(line);
+  fileLines.length = Math.min(fileLines.length, MAX_FILE_LINES);
+  renderFiles();
+  return line;
+}
+
+function setFileStatus(line: FileLine, status: FileLine['status']): void {
+  line.status = status;
+  renderFiles();
+}
+
+const FILE_STATUS_TEXT: Record<FileLine['status'], TranslationKey> = {
+  progress: 'files.statusInProgress',
+  sent: 'files.statusSent',
+  received: 'files.statusReceived',
+  declined: 'files.statusDeclined',
+  cancelled: 'files.statusCancelled',
+  failed: 'files.statusFailed',
+};
+
+/** The "Files" corner: files sent or received since the app started. */
+function renderFiles(): void {
+  const lines = fileLines.slice(0, recentActivityCount()).map((file) => {
+    const li = document.createElement('li');
+    li.className = `activity-item activity-item--${file.direction}`;
+    li.append(span('activity-icon', file.direction === 'in' ? '↙' : '↗'));
+    const text = span('activity-text');
+    const name = document.createElement('strong');
+    name.className = 'file-name';
+    name.textContent = file.name; // the name comes from the network: plain text only
+    const meta = [
+      formatSize(file.size, currentLanguage()),
+      formatWhen(file.at, Date.now(), currentLanguage(), t),
+      t(FILE_STATUS_TEXT[file.status]),
+    ];
+    const nameLine = span('activity-line');
+    nameLine.append(name);
+    text.append(nameLine, span('activity-meta', meta.join(' · ')));
+    li.append(text);
+    const handle = file.handle;
+    if (handle !== undefined) {
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'link-button activity-rename';
+      show.textContent = t('files.show');
+      show.addEventListener('click', () => {
+        window.remora.showReceivedFile(handle);
+      });
+      li.append(show);
+    }
+    return li;
+  });
+  ui.filesList.replaceChildren(...lines);
+  ui.filesEmpty.hidden = lines.length > 0;
+}
+
+/**
+ * Shows where a transfer stands: over the remote screen (technician) or under the banner
+ * (person helped). `percent` null: no progress bar. `action`: the Cancel / Stop button.
+ * A final message (no action) disappears after a few seconds.
+ */
+function showFileMessage(
+  side: 'viewer' | 'host',
+  key: TranslationKey,
+  params: Record<string, string>,
+  percent: number | null,
+  action: boolean,
+): void {
+  const [box, text, progress, button] =
+    side === 'viewer'
+      ? [ui.viewerFile, ui.viewerFileText, ui.viewerFileProgress, ui.viewerFileCancel]
+      : [ui.hostFile, ui.hostFileText, ui.hostFileProgress, ui.hostFileStop];
+  clearTimeout(fileMessageTimers.get(box));
+  setText(text, key, params);
+  progress.hidden = percent === null;
+  progress.value = percent ?? 0;
+  button.hidden = !action;
+  box.hidden = false;
+  if (!action) {
+    fileMessageTimers.set(
+      box,
+      setTimeout(() => {
+        box.hidden = true;
+      }, FILE_MESSAGE_MS),
+    );
+  }
+}
+
+function hideFileMessages(): void {
+  for (const box of [ui.viewerFile, ui.hostFile]) {
+    clearTimeout(fileMessageTimers.get(box));
+    box.hidden = true;
+  }
+}
+
+function percentOf(done: number, total: number): number {
+  return Math.min(100, Math.floor((done * 100) / total));
+}
+
+/** Viewer: shows the "Send a file" button once the other app says it can receive files. */
+function setFilesAvailable(available: boolean, maxSize: number): void {
+  filesAvailable = available;
+  fileMaxSize = Math.min(maxSize, MAX_FILE_SIZE);
+  ui.fileSend.hidden = !available;
+}
+
+/** Viewer: offers a file to the person helped, who must accept it first. */
+function offerFile(file: File): void {
+  if (role !== 'viewer' || !filesAvailable || !peer) return;
+  const name = file.name.slice(0, MAX_FILE_NAME_LENGTH);
+  if (outgoing) {
+    // The current transfer keeps its message: only a short note is needed.
+    console.warn('A file is already being sent');
+    showFileMessage('viewer', 'files.oneAtATime', {}, null, false);
+    return;
+  }
+  if (file.size === 0) {
+    showFileMessage('viewer', 'files.emptyFile', { file: name }, null, false);
+    return;
+  }
+  if (file.size > fileMaxSize) {
+    const max = formatSize(fileMaxSize, currentLanguage());
+    showFileMessage('viewer', 'files.tooBig', { file: name, max }, null, false);
+    return;
+  }
+  const id = nextTransferId++;
+  outgoing = {
+    id,
+    file,
+    line: addFileLine('out', name, file.size),
+    controller: new AbortController(),
+  };
+  peer.send({ type: 'file-offer', id, name, size: file.size });
+  showFileMessage('viewer', 'files.waiting', { file: name }, null, true);
+}
+
+/** Viewer: the person helped answered. If accepted, the file is sent at once. */
+function onFileAnswer(id: number, accepted: boolean, reason?: FileDeclineReason): void {
+  const transfer = outgoing;
+  if (!transfer || transfer.id !== id || !peer) return;
+  const file = { file: transfer.line.name };
+  if (!accepted) {
+    outgoing = null;
+    const key: TranslationKey =
+      reason === 'busy'
+        ? 'files.busy'
+        : reason === 'timeout'
+          ? 'files.timeout'
+          : reason === 'failed'
+            ? 'files.failed'
+            : 'files.declined';
+    setFileStatus(transfer.line, reason === 'failed' ? 'failed' : 'declined');
+    showFileMessage('viewer', key, file, null, false);
+    return;
+  }
+  showFileMessage('viewer', 'files.sending', { ...file, percent: '0' }, 0, true);
+  let shown = 0;
+  sendFile(transfer.file, id, peer.files, transfer.controller.signal, (sent) => {
+    const percent = percentOf(sent, transfer.file.size);
+    if (outgoing !== transfer || percent === shown) return;
+    shown = percent;
+    showFileMessage(
+      'viewer',
+      'files.sending',
+      { ...file, percent: String(percent) },
+      percent,
+      true,
+    );
+  })
+    .then(() => {
+      // Everything has left: the other app now writes the end of the file to its disk.
+      if (outgoing === transfer) showFileMessage('viewer', 'files.saving', file, 100, true);
+    })
+    .catch((error: unknown) => {
+      if (outgoing !== transfer) return; // cancelled, or already finished by the other side
+      console.error('File sending failed', error);
+      outgoing = null;
+      peer?.send({ type: 'file-cancel', id });
+      setFileStatus(transfer.line, 'failed');
+      showFileMessage('viewer', 'files.failed', file, null, false);
+    });
+}
+
+/** Viewer: the other app says how the transfer ended (saved, stopped by the user, error). */
+function onFileEnd(id: number, result: FileEndResult): void {
+  const transfer = outgoing;
+  if (!transfer || transfer.id !== id) return;
+  outgoing = null;
+  transfer.controller.abort(); // stops sending if the other side stopped first
+  const file = { file: transfer.line.name };
+  if (result === 'saved') {
+    setFileStatus(transfer.line, 'sent');
+    showFileMessage('viewer', 'files.sent', file, null, false);
+  } else {
+    setFileStatus(transfer.line, result);
+    showFileMessage(
+      'viewer',
+      result === 'cancelled' ? 'files.cancelled' : 'files.failed',
+      file,
+      null,
+      false,
+    );
+  }
+}
+
+/** Viewer: Cancel, before the answer or while sending. */
+function cancelOutgoing(): void {
+  const transfer = outgoing;
+  if (!transfer) return;
+  outgoing = null;
+  transfer.controller.abort();
+  peer?.send({ type: 'file-cancel', id: transfer.id });
+  setFileStatus(transfer.line, 'cancelled');
+  showFileMessage('viewer', 'files.cancelled', { file: transfer.line.name }, null, false);
+}
+
+/** Host: the technician offers a file. Nothing is written without the user's agreement. */
+function onFileOffer(offer: { id: number; name: string; size: number }): void {
+  if (incoming || ui.fileOffer.open) {
+    peer?.send({ type: 'file-answer', id: offer.id, accepted: false, reason: 'busy' });
+    return;
+  }
+  incoming = { ...offer, received: 0, handle: null, line: null };
+  // textContent through setText: the names come from the network, shown as plain text.
+  setText(ui.fileOfferHeading, 'files.offerTitle', { name: viewerName });
+  ui.fileOfferName.textContent = offer.name;
+  ui.fileOfferSize.textContent = formatSize(offer.size, currentLanguage());
+  ui.fileOffer.showModal();
+  window.remora.requestAttention({
+    title: t('files.offerTitle', { name: viewerName }),
+    body: offer.name,
+  });
+  let secondsLeft = FILE_OFFER_TIMEOUT_SECONDS;
+  setText(ui.fileOfferCountdown, 'consent.countdown', { seconds: String(secondsLeft) });
+  fileOfferTimer = setInterval(() => {
+    secondsLeft -= 1;
+    if (secondsLeft <= 0) {
+      void answerFileOffer(false, 'timeout');
+    } else {
+      setText(ui.fileOfferCountdown, 'consent.countdown', { seconds: String(secondsLeft) });
+    }
+  }, 1_000);
+}
+
+function closeFileOffer(): void {
+  clearInterval(fileOfferTimer);
+  if (ui.fileOffer.open) {
+    ui.fileOffer.close();
+    window.remora.clearAttention();
+  }
+}
+
+/** Host: the user accepted or declined the file (or did not answer in time). */
+async function answerFileOffer(
+  accepted: boolean,
+  reason: FileDeclineReason = 'declined',
+): Promise<void> {
+  closeFileOffer();
+  const transfer = incoming;
+  if (!transfer) return;
+  if (!accepted) {
+    incoming = null;
+    peer?.send({ type: 'file-answer', id: transfer.id, accepted: false, reason });
+    return;
+  }
+  const handle = await window.remora
+    .receiveFileStart(transfer.name, transfer.size)
+    .catch(() => null);
+  if (incoming !== transfer) {
+    // Cancelled by the technician, or the session ended, in the meantime.
+    if (handle !== null) window.remora.receiveFileAbort(handle);
+    return;
+  }
+  if (handle === null) {
+    incoming = null;
+    peer?.send({ type: 'file-answer', id: transfer.id, accepted: false, reason: 'failed' });
+    showFileMessage('host', 'files.receiveFailed', { file: transfer.name }, null, false);
+    return;
+  }
+  transfer.handle = handle;
+  transfer.line = addFileLine('in', transfer.name, transfer.size);
+  peer?.send({ type: 'file-answer', id: transfer.id, accepted: true });
+  showFileMessage('host', 'files.receiving', { file: transfer.name, percent: '0' }, 0, true);
+}
+
+/** Host: a part of the file. Only kept for the accepted transfer, never beyond its size. */
+function onFileChunk(data: unknown): void {
+  const chunk = decodeFileChunk(data);
+  const transfer = incoming;
+  if (!chunk || !transfer || transfer.id !== chunk.id || transfer.handle === null) return;
+  const before = percentOf(transfer.received, transfer.size);
+  transfer.received += chunk.data.byteLength;
+  if (transfer.received > transfer.size) {
+    stopIncoming('failed');
+    return;
+  }
+  window.remora.receiveFileChunk(transfer.handle, chunk.data);
+  const percent = percentOf(transfer.received, transfer.size);
+  if (percent !== before) {
+    const params = { file: transfer.name, percent: String(percent) };
+    showFileMessage('host', 'files.receiving', params, percent, true);
+  }
+  if (transfer.received === transfer.size) void finishIncoming(transfer.handle);
+}
+
+/** Host: all the data arrived. The main process gives the file its final name. */
+async function finishIncoming(handle: number): Promise<void> {
+  const transfer = incoming;
+  if (!transfer?.line) return;
+  incoming = null;
+  const line = transfer.line;
+  const savedName = await window.remora.receiveFileEnd(handle).catch(() => null);
+  if (savedName === null) {
+    peer?.send({ type: 'file-end', id: transfer.id, result: 'failed' });
+    setFileStatus(line, 'failed');
+    showFileMessage('host', 'files.receiveFailed', { file: transfer.name }, null, false);
+    return;
+  }
+  peer?.send({ type: 'file-end', id: transfer.id, result: 'saved' });
+  line.name = savedName; // "report (1).pdf" if the name was taken
+  line.handle = handle;
+  setFileStatus(line, 'received');
+  showFileMessage('host', 'files.received', { file: savedName }, null, false);
+}
+
+/** Host: stops the file being received; what was written is deleted. */
+function stopIncoming(result: 'cancelled' | 'failed', notifyViewer = true): void {
+  const transfer = incoming;
+  if (!transfer) return;
+  incoming = null;
+  closeFileOffer();
+  if (transfer.handle !== null) window.remora.receiveFileAbort(transfer.handle);
+  if (notifyViewer) peer?.send({ type: 'file-end', id: transfer.id, result });
+  if (transfer.line) setFileStatus(transfer.line, result);
+  const key = result === 'cancelled' ? 'files.receiveCancelled' : 'files.receiveFailed';
+  showFileMessage('host', key, { file: transfer.name }, null, false);
+}
+
+/** Host: the technician cancelled (before the answer or while sending). */
+function onFileCancelled(id: number): void {
+  if (incoming?.id === id) stopIncoming('cancelled', false);
+}
+
+/** End of session: every transfer stops, an incomplete file is deleted. */
+function stopFileTransfers(): void {
+  if (outgoing) {
+    outgoing.controller.abort();
+    setFileStatus(outgoing.line, 'cancelled');
+    outgoing = null;
+  }
+  if (incoming) {
+    if (incoming.handle !== null) window.remora.receiveFileAbort(incoming.handle);
+    if (incoming.line) setFileStatus(incoming.line, 'cancelled');
+    incoming = null;
+  }
+  closeFileOffer();
+  hideFileMessages();
+  setFilesAvailable(false, MAX_FILE_SIZE);
+  ui.dropHint.hidden = true;
+}
+
 // ---------- Viewer side (the technician) ----------
 
 function setWaiting(waiting: boolean): void {
@@ -496,6 +945,7 @@ function onAccepted(iceServers: RTCIceServer[], remoteName?: string): void {
   }
   role = 'viewer';
   hostEncoderStats = null; // figures of a previous session are not relevant
+  setFilesAvailable(false, MAX_FILE_SIZE); // until the other app says it can receive files
   setWaiting(false);
   clearText(ui.connectMessage);
   ui.targetPassword.value = '';
@@ -531,6 +981,9 @@ function onAccepted(iceServers: RTCIceServer[], remoteName?: string): void {
       }
       if (event?.type === 'clipboard' && clipboardAllowed) window.remora.writeClipboard(event.text);
       if (event?.type === 'encoder-stats') hostEncoderStats = event;
+      if (event?.type === 'file-transfer-ready') setFilesAvailable(true, event.maxSize);
+      if (event?.type === 'file-answer') onFileAnswer(event.id, event.accepted, event.reason);
+      if (event?.type === 'file-end') onFileEnd(event.id, event.result);
     },
   });
 }
@@ -801,6 +1254,7 @@ function renderHistory(): void {
   ui.historyHostList.replaceChildren(...visits.map((item) => activityLine(item, false)));
   ui.historyHostEmpty.hidden = visits.length > 0;
   ui.historyClear.hidden = visits.length === 0 || role === 'host';
+  renderFiles();
 }
 
 /** Only this computer's list: the technician's sessions are kept by the server. */
@@ -1154,6 +1608,52 @@ captureViewerInput(
   },
   () => role === 'viewer' && controlAllowed,
 );
+// Files: the button opens the system's file picker; a file can also be dropped on the screen.
+ui.fileSend.addEventListener('click', () => {
+  ui.fileInput.click();
+});
+ui.fileInput.addEventListener('change', () => {
+  const file = ui.fileInput.files?.[0];
+  ui.fileInput.value = ''; // the same file can be chosen again later
+  if (file) offerFile(file);
+});
+ui.viewerFileCancel.addEventListener('click', cancelOutgoing);
+ui.hostFileStop.addEventListener('click', () => {
+  stopIncoming('cancelled');
+});
+element('file-offer-accept', HTMLElement).addEventListener('click', () => {
+  void answerFileOffer(true);
+});
+element('file-offer-decline', HTMLElement).addEventListener('click', () => {
+  void answerFileOffer(false);
+});
+// Escape key on the dialog = decline.
+ui.fileOffer.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  void answerFileOffer(false);
+});
+// A file dropped anywhere else must not be opened by the window (it would replace the app).
+for (const type of ['dragover', 'drop']) {
+  document.addEventListener(type, (event) => {
+    event.preventDefault();
+  });
+}
+const screenArea = ui.remoteVideo.parentElement ?? ui.remoteVideo;
+screenArea.addEventListener('dragover', (event) => {
+  if (role !== 'viewer' || !filesAvailable || !event.dataTransfer) return;
+  event.dataTransfer.dropEffect = 'copy';
+  ui.dropHint.hidden = false;
+});
+screenArea.addEventListener('dragleave', (event) => {
+  if (!(event.relatedTarget instanceof Node && screenArea.contains(event.relatedTarget))) {
+    ui.dropHint.hidden = true;
+  }
+});
+screenArea.addEventListener('drop', (event) => {
+  ui.dropHint.hidden = true;
+  const file = event.dataTransfer?.files[0];
+  if (file) offerFile(file);
+});
 element('host-end', HTMLElement).addEventListener('click', () => {
   endSession(true, true);
 });

@@ -22,6 +22,17 @@
         <button id="host-end" class="button button--danger" data-i18n="session.end"></button>
       </div>
     </div>
+    <!-- Host side: a file being received from the technician -->
+    <div id="host-file" class="file-status file-status--strip" role="status" hidden>
+      <span id="host-file-text" class="file-status-text"></span>
+      <progress id="host-file-progress" class="file-progress" max="100" value="0"></progress>
+      <button
+        id="host-file-stop"
+        type="button"
+        class="link-button file-status-action"
+        data-i18n="files.stop"
+      ></button>
+    </div>
 
     <header class="topbar">
       <h1 class="brand">
@@ -192,7 +203,8 @@
 
       <aside class="corner corner--files" aria-labelledby="files-title">
         <h2 id="files-title" data-i18n="files.title"></h2>
-        <p class="empty" data-i18n="files.empty"></p>
+        <ul id="files-list" class="activity-list"></ul>
+        <p id="files-empty" class="empty" data-i18n="files.empty"></p>
       </aside>
 
       <span id="home-joint" class="joint" aria-hidden="true">
@@ -351,6 +363,15 @@
               data-i18n-title="toolbar.volume"
             />
           </div>
+          <!-- Shown once the other app says it can receive files -->
+          <button id="file-send" class="icon-button" data-i18n-title="files.send" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 18v-6M9 14l3-3 3 3"
+              />
+            </svg>
+          </button>
+          <input id="file-input" type="file" hidden />
           <button
             id="stats-toggle"
             class="icon-button"
@@ -378,6 +399,18 @@
         <video id="remote-video" class="screen-video" tabindex="0" autoplay playsinline></video>
         <p id="stats-panel" class="stats-panel" hidden></p>
         <p id="screen-placeholder" class="screen-placeholder" data-i18n="viewer.waitingScreen"></p>
+        <p id="drop-hint" class="drop-hint" data-i18n="files.dropHint" hidden></p>
+        <!-- Technician side: the file being sent, over the remote screen -->
+        <div id="viewer-file" class="file-status file-status--toast" role="status" hidden>
+          <span id="viewer-file-text" class="file-status-text"></span>
+          <progress id="viewer-file-progress" class="file-progress" max="100" value="0"></progress>
+          <button
+            id="viewer-file-cancel"
+            type="button"
+            class="link-button file-status-action"
+            data-i18n="files.cancel"
+          ></button>
+        </div>
       </div>
     </section>
 
@@ -410,6 +443,32 @@
         ></button>
       </div>
       <p id="consent-countdown" class="countdown"></p>
+    </dialog>
+
+    <!-- Host side: every file needs the user's agreement -->
+    <dialog id="file-offer" class="dialog consent file-offer" aria-labelledby="file-offer-heading">
+      <span class="joint joint--dialog" aria-hidden="true"><img class="joint-logo" alt="" /></span>
+      <!-- textContent only (never innerHTML): the names come from the network -->
+      <h2 id="file-offer-heading" class="consent-title"></h2>
+      <p class="file-offer-file">
+        <strong id="file-offer-name"></strong>
+        <span id="file-offer-size" class="file-offer-size"></span>
+      </p>
+      <p class="consent-lead" data-i18n="files.offerWhere"></p>
+      <p class="consent-privacy" data-i18n="files.offerWarning"></p>
+      <div class="consent-actions">
+        <button
+          id="file-offer-decline"
+          class="button button--quiet"
+          data-i18n="files.decline"
+        ></button>
+        <button
+          id="file-offer-accept"
+          class="button button--accept"
+          data-i18n="files.accept"
+        ></button>
+      </div>
+      <p id="file-offer-countdown" class="countdown"></p>
     </dialog>
 
     <script type="module" src="./src/main.ts"></script>

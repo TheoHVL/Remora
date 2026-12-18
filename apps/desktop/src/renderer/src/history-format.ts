@@ -50,3 +50,21 @@ export function formatDuration(ms: number, t: Translate): string {
     minutes: String(minutes % 60).padStart(2, '0'),
   });
 }
+
+const SIZE_UNITS: Record<string, readonly string[]> = {
+  fr: ['o', 'Ko', 'Mo', 'Go'],
+  en: ['B', 'KB', 'MB', 'GB'],
+};
+
+/** A file's size as the system shows it: "12,3 Mo" in French, "12.3 MB" in English. */
+export function formatSize(bytes: number, locale: string): string {
+  const units = SIZE_UNITS[locale.slice(0, 2)] ?? SIZE_UNITS.en ?? [];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: unit === 0 ? 0 : 1 });
+  return `${number.format(value)}\u00a0${units[unit] ?? ''}`;
+}

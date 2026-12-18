@@ -8,6 +8,12 @@ import { withTimeout } from './timeout.js';
 const MAX_CAPTURE = { width: 1920, height: 1080, frameRate: 30 };
 /** Time left to the user to answer the system's screen sharing dialog. */
 const CAPTURE_TIMEOUT_MS = 60_000;
+/**
+ * Number of the files channel, agreed in advance by both apps ("negotiated"): each one opens
+ * it on its own side. An older app without it simply never receives files. Far above the
+ * numbers WebRTC gives the other channels (0, 1...), and below its limit (1023).
+ */
+const FILES_CHANNEL_ID = 100;
 
 export interface PeerCallbacks {
   /** Sends WebRTC data to the other peer through the signaling server. */
@@ -20,6 +26,8 @@ export interface PeerCallbacks {
   onChannelOpen?(): void;
   /** A message arrived on the data channel. Untrusted: it must be validated. */
   onChannelMessage?(data: unknown): void;
+  /** A part of a file arrived on the files channel. Untrusted: it must be validated. */
+  onFileChunk?(data: unknown): void;
 }
 
 /**
@@ -33,6 +41,8 @@ export class PeerConnection {
   private localStream: MediaStream | null = null;
   private closed = false;
   private channel: RTCDataChannel | null = null;
+  /** Binary channel for files only, so that a big file never delays the mouse and keyboard. */
+  readonly files: RTCDataChannel;
 
   /**
    * @param iceServers STUN/TURN servers given by the signaling server for this session.
@@ -64,7 +74,17 @@ export class PeerConnection {
 
     // Viewer side: the data channel is created by the host.
     this.connection.addEventListener('datachannel', (event) => {
-      this.setUpChannel(event.channel);
+      if (event.channel.label === 'input') this.setUpChannel(event.channel);
+    });
+
+    this.files = this.connection.createDataChannel('files', {
+      negotiated: true,
+      id: FILES_CHANNEL_ID,
+      ordered: true,
+    });
+    this.files.binaryType = 'arraybuffer';
+    this.files.addEventListener('message', (event: MessageEvent<unknown>) => {
+      callbacks.onFileChunk?.(event.data);
     });
 
     this.connection.addEventListener('connectionstatechange', () => {

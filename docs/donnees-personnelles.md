@@ -8,6 +8,8 @@ Ce document liste les données personnelles que Remora traite, pourquoi, et comb
 
 L'image de l'écran, le son, le presse-papiers et les actions de la souris et du clavier passent **directement d'un ordinateur à l'autre**, chiffrés de bout en bout (WebRTC : DTLS-SRTP). Quand une connexion directe est impossible, ils passent par le relais TURN, qui les transmet **sans pouvoir les lire**. Ils ne sont **jamais enregistrés**, ni sur les ordinateurs ni sur le serveur.
 
+Les **fichiers** envoyés par le technicien suivent le même chemin direct et chiffré : ils ne passent jamais par le serveur. Chaque fichier n'est écrit sur le poste aidé (dans son dossier Téléchargements) qu'après l'**accord** de la personne aidée, qui peut aussi arrêter la réception. La liste « Fichiers » de l'application n'est gardée qu'en mémoire : elle disparaît à la fermeture de l'application.
+
 Remora n'a **ni cookie, ni traceur, ni statistique d'utilisation**. Les polices sont incluses dans l'application : rien n'est téléchargé chez un tiers au lancement.
 
 ## 2. Données traitées
@@ -45,6 +47,6 @@ Mots de passe hachés (argon2id), jetons hachés, HTTPS et `wss://` (Caddy), ide
 - Héberger le serveur **dans l'Union européenne** (choisir la région de la VM en conséquence).
 - Ajouter le traitement à son **registre** et informer ses techniciens.
 - En cas de violation de données (vol de la base, par exemple), la **notifier à la CNIL sous 72 heures** (art. 33).
-- Toute fonction future qui enregistrerait des sessions (vidéo, fichiers) demandera une nouvelle analyse, probablement une **AIPD** (art. 35).
+- Toute fonction future qui enregistrerait des sessions (vidéo) demandera une nouvelle analyse, probablement une **AIPD** (art. 35).
 
 > Ce document décrit le fonctionnement de Remora ; il ne remplace pas l'avis du délégué à la protection des données (DPO) de l'entreprise.
