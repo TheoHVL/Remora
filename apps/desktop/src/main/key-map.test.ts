@@ -28,4 +28,19 @@ describe('toLibnutKey', () => {
     expect(toLibnutKey({ key: 'Dead', code: 'BracketLeft' })).toBeNull();
     expect(toLibnutKey({ key: 'AudioVolumeUp', code: 'AudioVolumeUp' })).toBeNull();
   });
+
+  it("reproduces every key of the toolbar's system shortcuts", () => {
+    const keys = [
+      { key: 'Meta', code: 'MetaLeft', expected: 'command' }, // Windows key, or Super on Linux
+      { key: 'Alt', code: 'AltLeft', expected: 'alt' },
+      { key: 'Control', code: 'ControlLeft', expected: 'control' },
+      { key: 'Shift', code: 'ShiftLeft', expected: 'shift' },
+      { key: 'Tab', code: 'Tab', expected: 'tab' },
+      { key: 'F4', code: 'F4', expected: 'f4' },
+      { key: 'Escape', code: 'Escape', expected: 'escape' },
+      { key: 'PrintScreen', code: 'PrintScreen', expected: 'printscreen' },
+      { key: 'd', code: 'KeyD', expected: 'd' },
+    ];
+    for (const { expected, ...key } of keys) expect(toLibnutKey(key)).toBe(expected);
+  });
 });

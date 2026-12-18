@@ -25,11 +25,8 @@ Disponibles :
 - Presse-papiers partagé (texte), que la personne aidée peut couper à tout moment
 - **Transfert de fichiers** dans les deux sens (2 Go au plus), accepté fichier par fichier par celui qui reçoit
 - Historique des sessions dans l'application, des deux côtés, et ID permanent pour chaque poste
+- **Raccourcis système** pour le poste distant (touche Windows, Alt+Tab, Ctrl+Maj+Échap…) dans la barre d'outils
 - Plein écran, interface en français et en anglais, thème clair ou sombre
-
-Prévues pour la v1 :
-
-- Raccourcis système (touche Windows, Alt+Tab…) dans la barre d'outils
 
 Après la v1 : macOS, accès sans surveillance, multi-écrans, chat.
 
