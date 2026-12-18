@@ -3,6 +3,7 @@ import { WebSocket } from 'ws';
 import { parseServerMessage, type ClientMessage, type ServerMessage } from '@remora/shared';
 import { Accounts } from './accounts.js';
 import { openDatabase } from './database.js';
+import { Devices } from './devices.js';
 import { SessionLog } from './session-log.js';
 import { startSignalingServer, type SignalingServer } from './signaling.js';
 
@@ -369,5 +370,47 @@ describe('sessions with technician accounts', () => {
     accountHost.send({ type: 'get-history' });
     accountHost.send({ type: 'ping' });
     expect(await accountHost.next()).toEqual({ type: 'pong' });
+  });
+});
+
+describe('permanent IDs', () => {
+  const KEY = 'k'.repeat(43);
+  let idServer: SignalingServer;
+
+  beforeEach(async () => {
+    idServer = await startSignalingServer(0, { devices: new Devices(openDatabase(':memory:')) });
+  });
+
+  afterEach(async () => {
+    await idServer.close();
+  });
+
+  async function register(deviceKey?: string): Promise<{ client: TestClient; id: string }> {
+    const client = await TestClient.connect(idServer.port);
+    client.send({ type: 'register-host', ...(deviceKey ? { deviceKey } : {}) });
+    const message = await client.next();
+    if (message.type !== 'registered') throw new Error('Registration failed');
+    return { client, id: message.id };
+  }
+
+  it('gives the same ID back to the app that holds the key, after a reconnection', async () => {
+    const first = await register(KEY);
+    first.client.close();
+    await new Promise((resolve) => setTimeout(resolve, 50)); // the server sees the close
+    const second = await register(KEY);
+    expect(second.id).toBe(first.id);
+  });
+
+  it('never gives an online ID to a second app with the same key', async () => {
+    const first = await register(KEY);
+    const copy = await register(KEY);
+    expect(copy.id).not.toBe(first.id);
+  });
+
+  it('gives a temporary ID to an app without a key', async () => {
+    const first = await register();
+    first.client.close();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((await register()).id).not.toBe(first.id);
   });
 });

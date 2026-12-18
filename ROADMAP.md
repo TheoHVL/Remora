@@ -157,12 +157,14 @@ Objectif : faire fonctionner l'appli entre deux réseaux différents (ex : Wi-Fi
 
 Objectif : contrôler qui peut se connecter, avant toute exposition publique.
 
-- ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Table `devices` (ID permanent) après la v1.
+- ✅ Base SQLite (intégrée à Node.js, aucun module natif) : comptes et jetons de connexion. Table `devices` (ID permanent) ajoutée le 18 déc.
 - ✅ Connexion technicien par le WebSocket : mot de passe haché avec argon2id, puis **jeton de session** de 7 jours (stocké haché, révocable : plus simple et plus sûr qu'un JWT ici). Blocage du compte pendant 5 minutes après 10 échecs.
 - ✅ Seul un **technicien connecté** peut lancer une demande de connexion. L'appli garde le jeton chiffré par le système (DPAPI sous Windows, Secret Service sous Linux), et ne l'envoie qu'au serveur qui l'a donné.
 - ✅ **Déconnexion d'urgence** côté hôte : **Ctrl+Alt+Q** coupe la session immédiatement, même si le technicien a la souris ou que Remora est caché. Le raccourci n'est actif que pendant une session et n'est affiché que s'il fonctionne.
 - ✅ Le nom affiché à la personne aidée vient du **compte vérifié** du technicien (protection contre les arnaques au faux support)
-- ⏸️ Reporté après la v1 : **ID permanent** pour chaque poste. Au premier lancement, le poste génère une paire de clés (Ed25519) et le serveur lui attribue un ID. Aux connexions suivantes, le poste prouve son identité en signant un défi.
+- ✅ **ID permanent** pour chaque poste (18 déc.) : au premier lancement, l'appli crée une clé secrète de 256 bits, chiffrée par le trousseau du système. Elle l'envoie au serveur (par `wss://`) à chaque connexion, et le serveur rend l'ID associé ; il ne stocke que l'empreinte SHA-256 de la clé. Connaître un ID ne suffit donc pas pour le prendre, et si la même clé est utilisée deux fois en même temps, le second poste reçoit un ID temporaire. Les ID des postes inactifs depuis la durée de conservation sont oubliés. Sans trousseau (certains Linux), l'ID reste le même jusqu'à la fermeture de l'appli.
+- ✅ **Renommer = nommer le poste** (18 déc.) : le nom donné dans l'historique s'applique à toutes les sessions du technicien avec ce poste, et aux suivantes. Chaque technicien garde ses propres noms.
+- 🟨 Après la v1 : remplacer la clé secrète par une paire de clés Ed25519 (le poste signe un défi), pour que le serveur ne voie jamais la clé elle-même.
 - ✅ **Journal des sessions** : qui, quel poste, début, fin, durée (`list-sessions`)
 - ✅ Gestion des comptes en ligne de commande sur le serveur : `create-user`, `list-users`, `delete-user`
 

@@ -1,4 +1,5 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -422,6 +423,39 @@ ipcMain.handle('save-login', async (event, login: unknown): Promise<void> => {
   } else if (login === null) {
     await rm(tokenFile(), { force: true });
   }
+});
+
+/**
+ * This computer's secret key: it proves to the server that this computer is the owner of its
+ * ID, so that the ID stays the same between launches. Made on the first launch, encrypted
+ * like the login token. Without a keychain it is only kept in memory: the ID then stays the
+ * same until the app is closed (reconnections included).
+ */
+const deviceKeyFile = () => join(app.getPath('userData'), 'device-key.bin');
+let deviceKey: Promise<string> | null = null;
+
+async function loadOrCreateDeviceKey(): Promise<string> {
+  const encrypt = await canEncrypt();
+  if (encrypt) {
+    try {
+      const { result } = await safeStorage.decryptStringAsync(await readFile(deviceKeyFile()));
+      if (/^[A-Za-z0-9_-]{43}$/.test(result)) return result;
+    } catch {
+      // First launch, or unreadable (e.g. keychain reset): a new key, so a new ID.
+    }
+  }
+  const key = randomBytes(32).toString('base64url'); // 256 bits, 43 characters
+  if (encrypt) {
+    await writeFile(deviceKeyFile(), await safeStorage.encryptStringAsync(key), { mode: 0o600 });
+  }
+  return key;
+}
+
+ipcMain.handle('device-key', (event): Promise<string> | string => {
+  if (!isFromMainWindow(event)) return '';
+  // Made once: two calls at the same time never write two different keys.
+  deviceKey ??= loadOrCreateDeviceKey();
+  return deviceKey;
 });
 
 void app.whenReady().then(() => {

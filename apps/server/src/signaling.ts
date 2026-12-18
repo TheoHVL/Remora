@@ -9,6 +9,7 @@ import {
   type ServerMessage,
 } from '@remora/shared';
 import type { Accounts, User } from './accounts.js';
+import type { Devices } from './devices.js';
 import type { SessionLog } from './session-log.js';
 import { createIceServers, type TurnConfig } from './turn-credentials.js';
 
@@ -57,6 +58,8 @@ export interface SignalingOptions {
   accounts?: Accounts | null;
   /** Where sessions are recorded. `null` (default): not recorded. */
   sessionLog?: SessionLog | null;
+  /** Permanent IDs. `null` (default): every connection gets a temporary ID. */
+  devices?: Devices | null;
 }
 
 export function startSignalingServer(
@@ -66,6 +69,7 @@ export function startSignalingServer(
   const turn = options.turn ?? null;
   const accounts = options.accounts ?? null;
   const sessionLog = options.sessionLog ?? null;
+  const devices = options.devices ?? null;
   const wss = new WebSocketServer({ port, maxPayload: MAX_PAYLOAD_BYTES });
   const clients = new Map<WebSocket, Client>();
   const hosts = new Map<DeviceId, Client>();
@@ -105,8 +109,21 @@ export function startSignalingServer(
     let id: DeviceId;
     do {
       id = String(randomInt(100_000_000, 1_000_000_000));
-    } while (hosts.has(id));
+    } while (hosts.has(id) || devices?.isKnown(id));
     return id;
+  }
+
+  /**
+   * The device's permanent ID when it sends its key, else a temporary one. If its ID is
+   * already online (the same key used by two apps, e.g. a copied profile), the newcomer gets
+   * a temporary ID: it never takes over the computer that is already connected.
+   */
+  function hostIdFor(deviceKey: string | undefined): DeviceId {
+    if (deviceKey && devices) {
+      const id = devices.idForKey(deviceKey, newHostId);
+      if (!hosts.has(id)) return id;
+    }
+    return newHostId();
   }
 
   function isRateLimited(client: Client): boolean {
@@ -134,7 +151,7 @@ export function startSignalingServer(
   function handleMessage(client: Client, message: ClientMessage): void {
     switch (message.type) {
       case 'register-host': {
-        client.hostId ??= newHostId();
+        client.hostId ??= hostIdFor(message.deviceKey);
         hosts.set(client.hostId, client);
         send(client, { type: 'registered', id: client.hostId });
         break;

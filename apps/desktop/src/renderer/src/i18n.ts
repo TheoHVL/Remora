@@ -95,7 +95,8 @@ const en = {
   'history.all': 'Whole history',
   'history.title': 'History',
   'history.yourSessions': 'Your sessions',
-  'history.renameHint': 'Kept by the server for one year. Give a session a name to find it again.',
+  'history.renameHint':
+    'Kept by the server for one year. Name a computer: the name stays on all your sessions with it.',
   'history.thisComputer': 'On this computer',
   'history.thisComputerHint': 'Kept on this computer only, for one year at most.',
   'history.noVisit': 'Nobody has taken control of this computer yet.',
@@ -233,7 +234,7 @@ const fr: Record<keyof typeof en, string> = {
   'history.title': 'Historique',
   'history.yourSessions': 'Vos interventions',
   'history.renameHint':
-    'Gardées un an par le serveur. Donnez un nom à une session pour la retrouver.',
+    'Gardées un an par le serveur. Nommez un poste : le nom reste sur toutes vos sessions avec lui.',
   'history.thisComputer': 'Sur ce poste',
   'history.thisComputerHint': 'Gardé sur ce poste uniquement, un an au plus.',
   'history.noVisit': "Personne n'a encore pris la main sur ce poste.",

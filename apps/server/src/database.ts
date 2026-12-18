@@ -33,6 +33,15 @@ const SCHEMA = `
     ended_at   INTEGER
   );
   CREATE INDEX IF NOT EXISTS sessions_log_by_user ON sessions_log (user_id, started_at);
+
+  -- Permanent IDs: each app proves who it is with a secret key made on its first launch.
+  -- Only the key's SHA-256 is stored: a stolen copy of the database can't take over an ID.
+  CREATE TABLE IF NOT EXISTS devices (
+    id           TEXT    PRIMARY KEY,
+    key_hash     TEXT    NOT NULL UNIQUE,
+    created_at   INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL
+  );
 `;
 
 /**

@@ -42,6 +42,29 @@ describe('SessionLog', () => {
     expect(log.forUser(alice.id)[0]?.label).toBeNull();
   });
 
+  it("names the device: all the technician's sessions with it, and the next ones", () => {
+    const first = log.start(alice, '111111111');
+    log.start(alice, '222222222');
+    log.start(bob, '111111111');
+    time += 1000;
+    log.start(alice, '111111111');
+
+    expect(log.rename(alice.id, first, 'Mrs Smith')).toBe(true);
+    const labels = (user: User): (string | null)[] =>
+      log.forUser(user.id).map((entry) => entry.label);
+    expect(labels(alice)).toEqual(['Mrs Smith', null, 'Mrs Smith']);
+    expect(labels(bob)).toEqual([null]);
+
+    time += 1000;
+    log.start(alice, '111111111');
+    log.start(bob, '111111111');
+    expect(log.forUser(alice.id)[0]?.label).toBe('Mrs Smith');
+    expect(log.forUser(bob.id)[0]?.label).toBeNull();
+
+    log.rename(alice.id, first, '');
+    expect(labels(alice)).toEqual([null, null, null, null]);
+  });
+
   it('deletes the sessions older than the retention period', () => {
     log.start(alice, '111111111');
     time += 400 * DAY_MS;

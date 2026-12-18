@@ -59,6 +59,18 @@ describe('parseClientMessage', () => {
     });
     expect(parseClientMessage(json({ ...base, viewerName: '   ' }))).toBeNull();
   });
+  it('accepts a 256-bit device key, and nothing else in its place', () => {
+    const deviceKey = 'a'.repeat(43);
+    expect(parseClientMessage(json({ type: 'register-host', deviceKey }))).toEqual({
+      type: 'register-host',
+      deviceKey,
+    });
+    expect(parseClientMessage(json({ type: 'register-host', deviceKey: 'short' }))).toBeNull();
+    expect(parseClientMessage(json({ type: 'register-host' }))).toEqual({
+      type: 'register-host',
+    });
+  });
+
   it('trims a computer name and refuses a too long one', () => {
     const base = { type: 'connect-response', accepted: true };
     expect(parseClientMessage(json({ ...base, hostName: ' PC-ACCUEIL ' }))).toMatchObject({
