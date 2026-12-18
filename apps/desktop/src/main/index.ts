@@ -20,8 +20,9 @@ import {
   utilityProcess,
   type UtilityProcess,
 } from 'electron';
-import { MAX_CLIPBOARD_TEXT } from '@remora/shared';
+import { MAX_CLIPBOARD_TEXT, MAX_FILE_NAME_LENGTH } from '@remora/shared';
 import type { InputProcessMessage } from './input-process.js';
+import { ReceivedFiles } from './received-files.js';
 // `?asset`: electron-vite copies the file next to the built app and gives its path.
 import iconIco from '../../resources/icon.ico?asset';
 import iconPng from '../../resources/icon.png?asset';
@@ -86,6 +87,7 @@ function createWindow(): void {
     mainWindow = null;
     setRemoteControl(false);
     watchClipboard(false);
+    void receivedFiles.abortCurrent(); // an incomplete file is never left in Downloads
   });
 
   // Every (re)load of the page gets a fresh direct channel to the input process.
@@ -456,6 +458,48 @@ ipcMain.handle('device-key', (event): Promise<string> | string => {
   // Made once: two calls at the same time never write two different keys.
   deviceKey ??= loadOrCreateDeviceKey();
   return deviceKey;
+});
+
+// ---------- Files received from the technician (see received-files.ts) ----------
+
+/**
+ * The page only passes the name, the size and the data: where the file goes (the Downloads
+ * folder) and its final name are decided here. The page only gets back the final name.
+ */
+const receivedFiles = new ReceivedFiles(() => app.getPath('downloads'));
+
+ipcMain.handle(
+  'file-receive-start',
+  (event, name: unknown, size: unknown): Promise<number | null> | null => {
+    if (!isFromMainWindow(event) || typeof name !== 'string' || typeof size !== 'number') {
+      return null;
+    }
+    if (name.length === 0 || name.length > MAX_FILE_NAME_LENGTH) return null;
+    return receivedFiles.start(name, size);
+  },
+);
+
+ipcMain.on('file-receive-chunk', (event, handle: unknown, data: unknown) => {
+  if (!isFromMainWindow(event) || typeof handle !== 'number') return;
+  if (!(data instanceof Uint8Array)) return;
+  receivedFiles.write(handle, data);
+});
+
+ipcMain.handle('file-receive-end', (event, handle: unknown): Promise<string | null> | null => {
+  if (!isFromMainWindow(event) || typeof handle !== 'number') return null;
+  return receivedFiles.finish(handle);
+});
+
+ipcMain.on('file-receive-abort', (event, handle: unknown) => {
+  if (!isFromMainWindow(event) || typeof handle !== 'number') return;
+  void receivedFiles.abort(handle);
+});
+
+// "Show": opens the Downloads folder with the received file selected.
+ipcMain.on('show-received-file', (event, handle: unknown) => {
+  if (!isFromMainWindow(event) || typeof handle !== 'number') return;
+  const path = receivedFiles.savedPath(handle);
+  if (path) shell.showItemInFolder(path);
 });
 
 void app.whenReady().then(() => {

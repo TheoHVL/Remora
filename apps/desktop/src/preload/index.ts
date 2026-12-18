@@ -63,6 +63,21 @@ const api: RemoraApi = {
   toggleFullscreen() {
     ipcRenderer.send('toggle-fullscreen');
   },
+  receiveFileStart(name, size) {
+    return ipcRenderer.invoke('file-receive-start', name, size) as Promise<number | null>;
+  },
+  receiveFileChunk(handle, data) {
+    ipcRenderer.send('file-receive-chunk', handle, data);
+  },
+  receiveFileEnd(handle) {
+    return ipcRenderer.invoke('file-receive-end', handle) as Promise<string | null>;
+  },
+  receiveFileAbort(handle) {
+    ipcRenderer.send('file-receive-abort', handle);
+  },
+  showReceivedFile(handle) {
+    ipcRenderer.send('show-received-file', handle);
+  },
   onFullscreenChange(listener) {
     ipcRenderer.on('fullscreen-changed', (_event, fullscreen: unknown) => {
       if (typeof fullscreen === 'boolean') listener(fullscreen);

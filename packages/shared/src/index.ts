@@ -33,3 +33,11 @@ export {
   viewerMessageSchema,
 } from './input.js';
 export type { HostEvent, InputEvent, ViewerMessage } from './input.js';
+export {
+  decodeFileChunk,
+  encodeFileChunk,
+  FILE_CHUNK_SIZE,
+  MAX_FILE_NAME_LENGTH,
+  MAX_FILE_SIZE,
+} from './file-transfer.js';
+export type { FileDeclineReason, FileEndResult } from './file-transfer.js';

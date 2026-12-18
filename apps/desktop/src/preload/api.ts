@@ -56,6 +56,22 @@ export interface RemoraApi {
    * menus). `system` follows the operating system's setting.
    */
   setTheme(theme: 'system' | 'light' | 'dark'): void;
+  /**
+   * Host side: starts saving a file sent by the technician, in the Downloads folder. Resolves
+   * to the handle used by the next calls, or `null` if the file can't be written.
+   */
+  receiveFileStart(name: string, size: number): Promise<number | null>;
+  /** Host side: the next part of the file, in order. */
+  receiveFileChunk(handle: number, data: Uint8Array): void;
+  /**
+   * Host side: all the data was received. Resolves to the name the file was saved under (a
+   * number is added if the name is taken), or `null` if it could not be saved.
+   */
+  receiveFileEnd(handle: number): Promise<string | null>;
+  /** Host side: the transfer stopped before the end. What was written is deleted. */
+  receiveFileAbort(handle: number): void;
+  /** Host side: opens the folder of a received file, with the file selected. */
+  showReceivedFile(handle: number): void;
   /** Called whenever the window enters or leaves fullscreen, whatever the cause. */
   onFullscreenChange(listener: (fullscreen: boolean) => void): void;
 }
