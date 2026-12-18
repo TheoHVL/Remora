@@ -1268,6 +1268,53 @@ p {
 }
 
 /* ---------- Keyboard shortcuts panel (same frame as the settings panel) ---------- */
+/* Technician: the remote computer's system shortcuts, under the toolbar's button. */
+.system-keys-button {
+  anchor-name: --system-keys;
+}
+
+.settings-panel.system-keys-panel {
+  position-anchor: --system-keys;
+  inset: auto;
+  top: calc(anchor(bottom) + 10px);
+  right: anchor(right);
+  width: 340px;
+}
+
+.system-keys-list {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One shortcut per line: what it does, and its keys drawn like the F1 list. */
+.system-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: 0.8125rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.system-key:hover,
+.system-key:focus-visible {
+  background: var(--surface-soft);
+}
+
+.system-key:focus-visible {
+  outline: 2px solid var(--blue);
+}
+
 .settings-panel.shortcuts-panel {
   width: 400px;
 }

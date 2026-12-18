@@ -26,6 +26,7 @@ import {
 } from './i18n.js';
 import { formatDuration, formatSize, formatWhen } from './history-format.js';
 import { sendFile } from './file-sender.js';
+import { shortcutEvents, SYSTEM_SHORTCUTS } from './system-shortcuts.js';
 import { addVisit, finishVisit, parseVisits, type HostVisit } from './host-history.js';
 import { generatePassword } from './password.js';
 import { computeCut, type Edge } from './home-shape.js';
@@ -158,6 +159,9 @@ const ui = {
   hostFileProgress: element('host-file-progress', HTMLProgressElement),
   hostFileAction: element('host-file-action', HTMLButtonElement),
   hostFileSend: element('host-file-send', HTMLButtonElement),
+  systemKeysButton: element('system-keys-button', HTMLButtonElement),
+  systemKeysPanel: element('system-keys-panel', HTMLElement),
+  systemKeysList: element('system-keys-list', HTMLUListElement),
   fileOffer: element('file-offer', HTMLDialogElement),
   fileOfferHeading: element('file-offer-heading', HTMLElement),
   fileOfferName: element('file-offer-name', HTMLElement),
@@ -250,6 +254,7 @@ function endSession(notifyPeer: boolean, byUser = false): void {
   window.remora.setClipboardSync(false);
   setClipboardAllowed(true);
   stopFileTransfers();
+  ui.systemKeysPanel.hidePopover();
   peer?.close();
   peer = null;
   ui.remoteVideo.srcObject = null;
@@ -420,6 +425,9 @@ function setControlAllowed(allowed: boolean): void {
   setText(ui.controlBadge, label);
   ui.controlBadge.classList.toggle('badge--off', !allowed);
   ui.remoteVideo.classList.toggle('screen-video--view-only', !allowed);
+  // The system shortcuts are keys too: only while the host allows control.
+  ui.systemKeysButton.disabled = !allowed;
+  if (!allowed) ui.systemKeysPanel.hidePopover();
 }
 
 /** Host: switches between "control allowed" and "view only" at any time. */
@@ -1060,6 +1068,40 @@ function onAccepted(iceServers: RTCIceServer[], remoteName?: string): void {
   });
 }
 
+/**
+ * Viewer: the "Shortcuts" menu, one button per shortcut. Its texts are set with setText, so
+ * they follow the language.
+ */
+function buildSystemKeys(): void {
+  const items = SYSTEM_SHORTCUTS.map((shortcut) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'system-key';
+    const description = document.createElement('span');
+    setText(description, shortcut.description);
+    const keys = span('keys');
+    for (const key of shortcut.keys) {
+      const kbd = document.createElement('kbd');
+      if (typeof key.label === 'string') setText(kbd, key.label);
+      else kbd.textContent = key.label.text;
+      keys.append(kbd);
+    }
+    button.append(description, keys);
+    button.addEventListener('click', () => {
+      // Sent like keys typed by the technician: the host drops them in view-only mode.
+      if (role === 'viewer' && controlAllowed) {
+        for (const event of shortcutEvents(shortcut.keys)) peer?.send(event);
+      }
+      ui.systemKeysPanel.hidePopover();
+      ui.remoteVideo.focus();
+    });
+    const li = document.createElement('li');
+    li.append(button);
+    return li;
+  });
+  ui.systemKeysList.replaceChildren(...items);
+}
+
 /** Viewer: the remote screen fills the whole monitor, the toolbar slides in from the top. */
 function toggleFullscreen(): void {
   // Decided by the main process from the window's real state, never from a copy kept here.
@@ -1579,6 +1621,7 @@ async function copyDeviceId(): Promise<void> {
     // Nothing to do: the ID stays on screen and can be read out.
   }
 }
+buildSystemKeys();
 applySettings(); // also translates the page
 setAccount(null); // until the saved login (if any) is accepted by the server
 // Only Windows lets Remora share the computer's sound: say so only there.

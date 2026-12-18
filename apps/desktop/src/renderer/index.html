@@ -365,6 +365,20 @@
               data-i18n-title="toolbar.volume"
             />
           </div>
+          <!-- Keys the technician's own system keeps (Windows key, Alt+Tab...) -->
+          <button
+            id="system-keys-button"
+            class="icon-button system-keys-button"
+            popovertarget="system-keys-panel"
+            data-i18n-title="systemKeys.button"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="7" height="7" rx="1" />
+              <rect x="13" y="4" width="7" height="7" rx="1" />
+              <rect x="4" y="13" width="7" height="7" rx="1" />
+              <rect x="13" y="13" width="7" height="7" rx="1" />
+            </svg>
+          </button>
           <!-- Shown once the other app says it can receive files -->
           <button id="file-send" class="icon-button" data-i18n-title="files.send" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -444,6 +458,14 @@
       </div>
       <p id="consent-countdown" class="countdown"></p>
     </dialog>
+
+    <!-- Technician: system shortcuts for the remote computer (filled by main.ts) -->
+    <div id="system-keys-panel" class="settings-panel system-keys-panel" popover>
+      <h2 data-i18n="systemKeys.title"></h2>
+      <p class="settings-hint" data-i18n="systemKeys.hint"></p>
+      <ul id="system-keys-list" class="system-keys-list"></ul>
+      <p class="settings-hint" data-i18n="systemKeys.ctrlAltDel"></p>
+    </div>
 
     <!-- Both sides: the system's file picker, for "Send a file" -->
     <input id="file-input" type="file" hidden />
