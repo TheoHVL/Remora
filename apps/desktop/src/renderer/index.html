@@ -19,19 +19,21 @@
       <div class="banner-actions">
         <button id="control-toggle" class="button button--ghost" aria-pressed="true"></button>
         <button id="clipboard-toggle" class="button button--ghost" aria-pressed="true"></button>
+        <!-- Shown once the technician's app says it can receive files -->
+        <button
+          id="host-file-send"
+          class="button button--ghost"
+          data-i18n="files.sendToTechnician"
+          hidden
+        ></button>
         <button id="host-end" class="button button--danger" data-i18n="session.end"></button>
       </div>
     </div>
-    <!-- Host side: a file being received from the technician -->
+    <!-- Host side: a file being sent to or received from the technician -->
     <div id="host-file" class="file-status file-status--strip" role="status" hidden>
       <span id="host-file-text" class="file-status-text"></span>
       <progress id="host-file-progress" class="file-progress" max="100" value="0"></progress>
-      <button
-        id="host-file-stop"
-        type="button"
-        class="link-button file-status-action"
-        data-i18n="files.stop"
-      ></button>
+      <button id="host-file-action" type="button" class="link-button file-status-action"></button>
     </div>
 
     <header class="topbar">
@@ -371,7 +373,6 @@
               />
             </svg>
           </button>
-          <input id="file-input" type="file" hidden />
           <button
             id="stats-toggle"
             class="icon-button"
@@ -400,15 +401,14 @@
         <p id="stats-panel" class="stats-panel" hidden></p>
         <p id="screen-placeholder" class="screen-placeholder" data-i18n="viewer.waitingScreen"></p>
         <p id="drop-hint" class="drop-hint" data-i18n="files.dropHint" hidden></p>
-        <!-- Technician side: the file being sent, over the remote screen -->
+        <!-- Technician side: the file being sent or received, over the remote screen -->
         <div id="viewer-file" class="file-status file-status--toast" role="status" hidden>
           <span id="viewer-file-text" class="file-status-text"></span>
           <progress id="viewer-file-progress" class="file-progress" max="100" value="0"></progress>
           <button
-            id="viewer-file-cancel"
+            id="viewer-file-action"
             type="button"
             class="link-button file-status-action"
-            data-i18n="files.cancel"
           ></button>
         </div>
       </div>
@@ -445,7 +445,10 @@
       <p id="consent-countdown" class="countdown"></p>
     </dialog>
 
-    <!-- Host side: every file needs the user's agreement -->
+    <!-- Both sides: the system's file picker, for "Send a file" -->
+    <input id="file-input" type="file" hidden />
+
+    <!-- Both sides: every file needs the receiver's agreement -->
     <dialog id="file-offer" class="dialog consent file-offer" aria-labelledby="file-offer-heading">
       <span class="joint joint--dialog" aria-hidden="true"><img class="joint-logo" alt="" /></span>
       <!-- textContent only (never innerHTML): the names come from the network -->

@@ -1,11 +1,5 @@
 import { z } from 'zod';
-import {
-  fileAnswerSchema,
-  fileCancelSchema,
-  fileEndSchema,
-  fileOfferSchema,
-  fileTransferReadySchema,
-} from './file-transfer.js';
+import { fileMessageSchema } from './file-transfer.js';
 
 /**
  * Messages exchanged on the WebRTC data channel during a session.
@@ -57,14 +51,13 @@ export const inputEventSchema = z.discriminatedUnion('type', [
 ]);
 
 /**
- * Everything the viewer can send: mouse/keyboard, its clipboard, or a file. Kept apart from
+ * Everything the viewer can send: mouse/keyboard, its clipboard, or file messages. Kept apart from
  * `inputEventSchema` so that clipboard text and files can never reach the input process.
  */
 export const viewerMessageSchema = z.union([
   inputEventSchema,
   clipboardTextSchema,
-  fileOfferSchema,
-  fileCancelSchema,
+  fileMessageSchema,
 ]);
 
 // ---------- Host -> viewer: session state ----------
@@ -85,9 +78,7 @@ export const hostEventSchema = z.discriminatedUnion('type', [
     /** Images per second delivered by the screen capture, before encoding. */
     captureFps: z.number().min(0).max(1000).nullable(),
   }),
-  fileTransferReadySchema,
-  fileAnswerSchema,
-  fileEndSchema,
+  ...fileMessageSchema.options,
 ]);
 
 export type InputEvent = z.infer<typeof inputEventSchema>;

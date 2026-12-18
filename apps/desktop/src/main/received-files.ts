@@ -54,7 +54,7 @@ interface Transfer {
 }
 
 /**
- * Files received from the technician. The page only gives the data: the main process alone
+ * Files received from the other computer. The page only gives the data: the main process alone
  * decides where it is written (the Downloads folder), never with a name it did not clean.
  * One file at a time.
  */
