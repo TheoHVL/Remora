@@ -706,6 +706,11 @@ p {
   background: var(--surface-soft);
 }
 
+.icon-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .icon-button[aria-pressed='true'] {
   border-color: var(--blue);
   background: var(--blue);

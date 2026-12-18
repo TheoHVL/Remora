@@ -40,4 +40,4 @@ export {
   MAX_FILE_NAME_LENGTH,
   MAX_FILE_SIZE,
 } from './file-transfer.js';
-export type { FileDeclineReason, FileEndResult } from './file-transfer.js';
+export type { FileDeclineReason, FileEndResult, FileMessage } from './file-transfer.js';

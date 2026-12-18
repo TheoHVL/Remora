@@ -42,6 +42,20 @@ describe('file messages', () => {
     expect(parseViewerMessage(json({ ...offer, name: long }))).toBeNull();
   });
 
+  it('are accepted in both directions (technician <-> person helped)', () => {
+    const messages = [
+      offer,
+      { type: 'file-cancel', id: 1 },
+      { type: 'file-transfer-ready', maxSize: MAX_FILE_SIZE },
+      { type: 'file-answer', id: 1, accepted: true },
+      { type: 'file-end', id: 1, result: 'saved' },
+    ];
+    for (const message of messages) {
+      expect(parseViewerMessage(json(message))?.type).toBe(message.type);
+      expect(parseHostEvent(json(message))?.type).toBe(message.type);
+    }
+  });
+
   it("accept the host's answers and only the known end results", () => {
     expect(
       parseHostEvent(json({ type: 'file-answer', id: 1, accepted: false, reason: 'busy' })),

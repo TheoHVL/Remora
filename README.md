@@ -23,13 +23,12 @@ Disponibles :
 - **Arrêt d'urgence** côté personne aidée (Ctrl+Alt+Q)
 - Son de l'ordinateur distant (Windows), avec bouton muet et réglage du volume
 - Presse-papiers partagé (texte), que la personne aidée peut couper à tout moment
-- **Transfert de fichiers** du technicien vers le poste aidé (2 Go au plus), accepté fichier par fichier par la personne aidée
+- **Transfert de fichiers** dans les deux sens (2 Go au plus), accepté fichier par fichier par celui qui reçoit
 - Historique des sessions dans l'application, des deux côtés, et ID permanent pour chaque poste
 - Plein écran, interface en français et en anglais, thème clair ou sombre
 
 Prévues pour la v1 :
 
-- Transfert de fichiers dans l'autre sens (du poste aidé vers le technicien)
 - Raccourcis système (touche Windows, Alt+Tab…) dans la barre d'outils
 
 Après la v1 : macOS, accès sans surveillance, multi-écrans, chat.

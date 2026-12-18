@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
 /**
- * File transfer during a session, from the technician to the person helped. The file goes
- * directly from one computer to the other (WebRTC, encrypted), never through the server.
+ * File transfer during a session, in both directions (technician <-> person helped). The file
+ * goes directly from one computer to the other (WebRTC, encrypted), never through the server.
+ * The same messages are used in both directions: the sender offers, the receiver answers.
  *
  * - The control messages (offer, answer, end) go on the JSON data channel, with the rest.
  * - The file itself goes on a second, binary data channel, in chunks (see encodeFileChunk).
@@ -30,24 +31,24 @@ const transferId = z
   .min(1)
   .max(2 ** 31);
 
-// ---------- Technician -> person helped ----------
+// ---------- Sender -> receiver ----------
 
 export const fileOfferSchema = z.object({
   type: z.literal('file-offer'),
   id: transferId,
-  /** Shown to the person helped, then cleaned up again before being used on the disk. */
+  /** Shown to the receiver, then cleaned up again before being used on the disk. */
   name: z.string().min(1).max(MAX_FILE_NAME_LENGTH),
   size: z.number().int().min(1).max(MAX_FILE_SIZE),
 });
 
-/** The technician stops sending (or no longer wants an answer). */
+/** The sender stops sending (or no longer wants an answer). */
 export const fileCancelSchema = z.object({ type: z.literal('file-cancel'), id: transferId });
 
-// ---------- Person helped -> technician ----------
+// ---------- Receiver -> sender ----------
 
 /**
- * Sent when the data channel opens: this app can receive files. Older apps don't send it,
- * and the technician's "Send a file" button then stays hidden.
+ * Sent by both apps when the data channel opens: this app can receive files. Older apps
+ * don't send it, and the other side's "Send a file" button then stays hidden.
  */
 export const fileTransferReadySchema = z.object({
   type: z.literal('file-transfer-ready'),
@@ -71,6 +72,16 @@ export const fileEndSchema = z.object({
   result: z.enum(['saved', 'cancelled', 'failed']),
 });
 
+/** Every file message, in either direction. */
+export const fileMessageSchema = z.discriminatedUnion('type', [
+  fileTransferReadySchema,
+  fileOfferSchema,
+  fileCancelSchema,
+  fileAnswerSchema,
+  fileEndSchema,
+]);
+
+export type FileMessage = z.infer<typeof fileMessageSchema>;
 export type FileDeclineReason = z.infer<typeof fileDeclineReasonSchema>;
 export type FileEndResult = z.infer<typeof fileEndSchema>['result'];
 

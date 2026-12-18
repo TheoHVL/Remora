@@ -460,7 +460,7 @@ ipcMain.handle('device-key', (event): Promise<string> | string => {
   return deviceKey;
 });
 
-// ---------- Files received from the technician (see received-files.ts) ----------
+// ---------- Files received from the other computer (see received-files.ts) ----------
 
 /**
  * The page only passes the name, the size and the data: where the file goes (the Downloads
