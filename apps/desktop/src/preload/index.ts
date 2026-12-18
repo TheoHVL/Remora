@@ -22,6 +22,9 @@ const api: RemoraApi = {
   setHostSession(active) {
     return ipcRenderer.invoke('host-session', active) as Promise<boolean>;
   },
+  getDeviceKey() {
+    return ipcRenderer.invoke('device-key') as Promise<string>;
+  },
   getHostName() {
     return ipcRenderer.invoke('host-name') as Promise<string>;
   },

@@ -85,8 +85,18 @@ export const loginFailureSchema = z.enum([
 // ---------- App -> server ----------
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
-  /** Ask for a public ID so that this device can be reached. */
-  z.object({ type: z.literal('register-host') }),
+  /**
+   * Ask for a public ID so that this device can be reached. With `deviceKey` (a secret made
+   * by the app on its first launch), the server gives back the same ID every time; without
+   * it, a temporary ID valid for this connection only.
+   */
+  z.object({
+    type: z.literal('register-host'),
+    deviceKey: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/, 'Not a device key')
+      .optional(),
+  }),
   /** Viewer asks to control the device `targetId`. */
   z.object({
     type: z.literal('connect-request'),

@@ -161,6 +161,8 @@ let online = false;
  * process, so that the technician stays logged in between launches.
  */
 let savedLogin: { serverUrl: string; token: string } | null = null;
+/** This computer's secret key (see RemoraApi.getDeviceKey). '' if it could not be read. */
+const deviceKeyLoaded = window.remora.getDeviceKey().catch(() => '');
 const savedLoginLoaded = window.remora.loadLogin().then((login) => {
   savedLogin = login;
 });
@@ -916,7 +918,10 @@ function onServerMessage(message: ServerMessage): void {
 const signaling = new SignalingClient(serverUrl(), {
   onOnline() {
     setOnline(true);
-    signaling.send({ type: 'register-host' });
+    // With the device key, the server gives back the same ID as last time.
+    void deviceKeyLoaded.then((deviceKey) => {
+      signaling.send({ type: 'register-host', ...(deviceKey ? { deviceKey } : {}) });
+    });
     void savedLoginLoaded.then(authenticateWithSavedLogin);
   },
   onOffline() {

@@ -56,14 +56,20 @@ export class SessionLog {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Records the start of a session and returns its number, used to record its end. */
+  /**
+   * Records the start of a session and returns its number, used to record its end. The session
+   * takes the name this technician last gave the device, if any.
+   */
   start(user: User, hostId: string, hostName: string | null = null): number {
     const result = this.db
       .prepare(
-        `INSERT INTO sessions_log (user_id, username, host_id, host_name, started_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO sessions_log (user_id, username, host_id, host_name, label, started_at)
+         VALUES (?, ?, ?, ?,
+           (SELECT label FROM sessions_log WHERE user_id = ? AND host_id = ?
+            ORDER BY started_at DESC, id DESC LIMIT 1),
+           ?)`,
       )
-      .run(user.id, user.username, hostId, hostName || null, this.now());
+      .run(user.id, user.username, hostId, hostName || null, user.id, hostId, this.now());
     return Number(result.lastInsertRowid);
   }
 
@@ -93,13 +99,18 @@ export class SessionLog {
   }
 
   /**
-   * Names one session, only if it belongs to this technician. An empty label clears it.
-   * Returns whether a session was changed.
+   * Names the device of one of this technician's sessions: the name goes on all their sessions
+   * with that device, and on the next ones (see `start`). Other technicians' names are kept.
+   * An empty label clears it. Returns whether a session was changed.
    */
   rename(userId: number, id: number, label: string): boolean {
     const result = this.db
-      .prepare('UPDATE sessions_log SET label = ? WHERE id = ? AND user_id = ?')
-      .run(label.trim() || null, id, userId);
+      .prepare(
+        `UPDATE sessions_log SET label = ?
+         WHERE user_id = ?
+           AND host_id = (SELECT host_id FROM sessions_log WHERE id = ? AND user_id = ?)`,
+      )
+      .run(label.trim() || null, userId, id, userId);
     return Number(result.changes) > 0;
   }
 

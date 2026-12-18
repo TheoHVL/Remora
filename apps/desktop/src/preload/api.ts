@@ -18,6 +18,11 @@ export interface RemoraApi {
    */
   setHostSession(active: boolean): Promise<boolean>;
   /**
+   * This computer's secret key, sent to the server so that it gives back the same ID at every
+   * launch. Never shown, never sent to anyone else.
+   */
+  getDeviceKey(): Promise<string>;
+  /**
    * Host side: this computer's name (e.g. "PC-ACCUEIL"), so the technician can tell their
    * sessions apart. Only sent once the user has accepted a session.
    */
